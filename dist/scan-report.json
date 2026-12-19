@@ -1,7 +1,7 @@
 {
   "scanner": "wbm-security-scan",
   "scannerVersion": "1.0.0",
-  "generatedAt": "2026-12-19T11:26:17.156Z",
+  "generatedAt": "2026-12-19T11:49:05.028Z",
   "overall": {
     "level": "pass",
     "summary": {
@@ -16,13 +16,13 @@
     {
       "scanner": "wbm-security-scan",
       "scannerVersion": "1.0.0",
-      "generatedAt": "2026-12-19T11:26:17.121Z",
+      "generatedAt": "2026-12-19T11:49:05.020Z",
       "target": {
         "file": "worldbook-manager.js",
         "kind": "main",
         "version": "3.2.0",
-        "sha256": "c3940532d11bab6d39cff6ec931bcefeff20529e5fcf2ab71ecae751452ac887",
-        "bytes": 163144,
+        "sha256": "8211836991383d35de60b5815c1714afb34adae8e65f37e33e862bc4dc3946a1",
+        "bytes": 163120,
         "lines": 4046,
         "longestLine": 465
       },
@@ -137,19 +137,19 @@
         ],
         "endpoints": [
           {
-            "url": "https://raw.githubusercontent.com/YOUR_GITHUB_NAME/worldbook-manager/main/dist",
+            "url": "https://raw.githubusercontent.com/lishangaaa/worldbook-manager/main/dist",
             "line": 10
           },
           {
-            "url": "https://cdn.jsdelivr.net/gh/YOUR_GITHUB_NAME/worldbook-manager@main/dist",
+            "url": "https://cdn.jsdelivr.net/gh/lishangaaa/worldbook-manager@main/dist",
             "line": 11
           },
           {
-            "url": "https://fastly.jsdelivr.net/gh/YOUR_GITHUB_NAME/worldbook-manager@main/dist",
+            "url": "https://fastly.jsdelivr.net/gh/lishangaaa/worldbook-manager@main/dist",
             "line": 12
           },
           {
-            "url": "https://github.com/YOUR_GITHUB_NAME/worldbook-manager",
+            "url": "https://github.com/lishangaaa/worldbook-manager",
             "line": 15
           },
           {
@@ -193,13 +193,13 @@
     {
       "scanner": "wbm-security-scan",
       "scannerVersion": "1.0.0",
-      "generatedAt": "2026-12-19T11:26:17.155Z",
+      "generatedAt": "2026-12-19T11:49:05.027Z",
       "target": {
         "file": "loader.js",
         "kind": "loader",
         "version": "3.2.0",
-        "sha256": "abdcc544b2923c0b1972ac2e9c46bc67529ac38295727d320b02b2614e23a5f0",
-        "bytes": 21353,
+        "sha256": "973b99bd357695f97f5c3cbbf8578f1d3482bcb490537919385dd2cdc8069793",
+        "bytes": 21329,
         "lines": 432,
         "longestLine": 763
       },
@@ -294,19 +294,19 @@
         ],
         "endpoints": [
           {
-            "url": "https://raw.githubusercontent.com/YOUR_GITHUB_NAME/worldbook-manager/main/dist",
+            "url": "https://raw.githubusercontent.com/lishangaaa/worldbook-manager/main/dist",
             "line": 12
           },
           {
-            "url": "https://cdn.jsdelivr.net/gh/YOUR_GITHUB_NAME/worldbook-manager@main/dist",
+            "url": "https://cdn.jsdelivr.net/gh/lishangaaa/worldbook-manager@main/dist",
             "line": 13
           },
           {
-            "url": "https://fastly.jsdelivr.net/gh/YOUR_GITHUB_NAME/worldbook-manager@main/dist",
+            "url": "https://fastly.jsdelivr.net/gh/lishangaaa/worldbook-manager@main/dist",
             "line": 14
           },
           {
-            "url": "https://github.com/YOUR_GITHUB_NAME/worldbook-manager",
+            "url": "https://github.com/lishangaaa/worldbook-manager",
             "line": 17
           }
         ],

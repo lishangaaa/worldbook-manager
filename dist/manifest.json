@@ -3,10 +3,10 @@
   "name": "世界书批量管理",
   "version": "3.2.0",
   "file": "worldbook-manager.js",
-  "sha256": "c3940532d11bab6d39cff6ec931bcefeff20529e5fcf2ab71ecae751452ac887",
-  "size": 163144,
-  "publishedAt": "2026-12-19T11:26:17.173Z",
-  "repo": "https://github.com/YOUR_GITHUB_NAME/worldbook-manager",
+  "sha256": "8211836991383d35de60b5815c1714afb34adae8e65f37e33e862bc4dc3946a1",
+  "size": 163120,
+  "publishedAt": "2026-12-19T11:49:05.034Z",
+  "repo": "https://github.com/lishangaaa/worldbook-manager",
   "changelog": "- 新增云端更新：启动时自动检查 GitHub 上的新版本，并弹出更新公告\n- 更新公告同步展示安全扫描结果（严重 / 高危 / 中危 / 低危 / 提示 数量与检查项）及完整报告链接\n- 点击「立即更新」后会下载新版本并校验 SHA-256，校验通过才覆盖本地脚本并自动重载；点击「暂不更新」则保持当前版本不变\n- 管理器标题旁的版本号现在可以点击，随时手动检查更新\n- 新增「云更新加载器」脚本：导入后自动从 GitHub 拉取最新版，不再需要手动反复导入",
   "security": {
     "level": "pass",
@@ -79,10 +79,10 @@
         "detail": "构建时通过 6 套测试（含 XSS 注入用例）"
       }
     ],
-    "sha256": "c3940532d11bab6d39cff6ec931bcefeff20529e5fcf2ab71ecae751452ac887",
-    "scannedAt": "2026-12-19T11:26:17.121Z",
+    "sha256": "8211836991383d35de60b5815c1714afb34adae8e65f37e33e862bc4dc3946a1",
+    "scannedAt": "2026-12-19T11:49:05.020Z",
     "scannerVersion": "1.0.0",
-    "reportUrl": "https://raw.githubusercontent.com/YOUR_GITHUB_NAME/worldbook-manager/main/dist/scan-report.json",
-    "reportMarkdownUrl": "https://raw.githubusercontent.com/YOUR_GITHUB_NAME/worldbook-manager/main/dist/scan-report.md"
+    "reportUrl": "https://raw.githubusercontent.com/lishangaaa/worldbook-manager/main/dist/scan-report.json",
+    "reportMarkdownUrl": "https://raw.githubusercontent.com/lishangaaa/worldbook-manager/main/dist/scan-report.md"
   }
 }

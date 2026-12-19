@@ -7,12 +7,12 @@
 
   const CLOUD_CONFIG = {
   "baseUrls": [
-    "https://raw.githubusercontent.com/YOUR_GITHUB_NAME/worldbook-manager/main/dist",
-    "https://cdn.jsdelivr.net/gh/YOUR_GITHUB_NAME/worldbook-manager@main/dist",
-    "https://fastly.jsdelivr.net/gh/YOUR_GITHUB_NAME/worldbook-manager@main/dist"
+    "https://raw.githubusercontent.com/lishangaaa/worldbook-manager/main/dist",
+    "https://cdn.jsdelivr.net/gh/lishangaaa/worldbook-manager@main/dist",
+    "https://fastly.jsdelivr.net/gh/lishangaaa/worldbook-manager@main/dist"
   ],
   "manifest": "manifest.json",
-  "repoUrl": "https://github.com/YOUR_GITHUB_NAME/worldbook-manager",
+  "repoUrl": "https://github.com/lishangaaa/worldbook-manager",
   "loaderVersion": "1.0.0"
 };
 
