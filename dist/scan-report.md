@@ -1,14 +1,14 @@
 # 安全扫描报告（全部文件）
 
 - 扫描器：wbm-security-scan v1.0.0
-- 生成时间：2026-12-19T12:02:58.375Z
+- 生成时间：2026-12-19T12:44:58.083Z
 - 总体结论：**通过**
 - 统计：严重 0 · 高危 0 · 中危 0 · 低危 0 · 提示 3
 
-## worldbook-manager.js（main，v3.1.0）
+## worldbook-manager.js（main，v3.1.2）
 
-- SHA-256：`3bad67a2d6c3f28d544c5422e3f1e8c3ceea13f3757c7aeed48931e6b3980fbc`
-- 大小：163120 字节 / 4046 行
+- SHA-256：`1ab602b65bee390009c0b6b4b38e98f46560ebe8efe1ea48ebc5b5d750298ded`
+- 大小：165415 字节 / 4078 行
 - 结论：通过
 
 | 检查项 | 结果 | 说明 |
@@ -26,8 +26,8 @@
 
 ### 发现项
 
-- [info] 使用 innerHTML 渲染界面：共 19 处；动态文本统一经 escapeHtml 转义，且构建测试包含 XSS 注入用例（行 870, 1805, 1990, 2082, 2086, 2090, 2098, 2102, …）
-- [info] 动态创建 script 标签（带 SRI 校验）：仅用于按 SRI 完整性校验加载 JSZip（备份打包），不加载其它代码（行 1061）
+- [info] 使用 innerHTML 渲染界面：共 19 处；动态文本统一经 escapeHtml 转义，且构建测试包含 XSS 注入用例（行 871, 1806, 1991, 2083, 2087, 2091, 2099, 2103, …）
+- [info] 动态创建 script 标签（带 SRI 校验）：仅用于按 SRI 完整性校验加载 JSZip（备份打包），不加载其它代码（行 1062）
 
 ### 网络域名
 
@@ -38,7 +38,7 @@
 - raw.githubusercontent.com
 - unpkg.com
 
-## loader.js（loader，v3.1.0）
+## loader.js（loader，v3.1.2）
 
 - SHA-256：`973b99bd357695f97f5c3cbbf8578f1d3482bcb490537919385dd2cdc8069793`
 - 大小：21329 字节 / 432 行

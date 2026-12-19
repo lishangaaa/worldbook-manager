@@ -323,6 +323,48 @@ function fire(el, type, init) {
   assert(app.querySelector('#wbm-book-list').textContent.includes('还没有任何世界书'), 'empty book list message');
   assert(app.querySelector('#wbm-entry-list').textContent.includes('请先在上方选择'), 'entry list reset after deleting current book: ' + app.querySelector('#wbm-entry-list').textContent.trim());
 
+  console.log('F) manual update check → cloud older → downgrade confirm flow');
+  {
+    const crypto = require('crypto');
+    const sha = (t) => crypto.createHash('sha256').update(t, 'utf8').digest('hex');
+    const oldCode = '// cloud old script v0.0.1\n';
+    const olderManifest = {
+      version: '0.0.1', file: 'worldbook-manager.js', sha256: sha(oldCode), repo: 'https://github.com/demo/repo',
+      changelog: '- 旧版本说明',
+      security: { level: 'pass', summary: { critical: 0, high: 0, medium: 0, low: 0, info: 1 }, checks: [{ id: 'dynamic-exec', title: '无动态代码执行', status: 'pass', detail: '未使用 eval' }] },
+    };
+    let trees = [{ type: 'script', id: 'wbm-id', enabled: true, name: '世界书批量管理', content: '// current', info: '', data: {}, button: { enabled: false, buttons: [] }, export_with: { data: true, button: true } }];
+    window.getScriptId = () => 'wbm-id';
+    window.getScriptTrees = () => JSON.parse(JSON.stringify(trees));
+    window.updateScriptTreesWith = (updater, { type }) => { trees = JSON.parse(JSON.stringify(updater(JSON.parse(JSON.stringify(trees))))); };
+    window.fetch = async (url) => {
+      const file = new URL(String(url)).pathname.split('/').pop();
+      if (file === 'manifest.json') return { ok: true, status: 200, text: async () => JSON.stringify(olderManifest) };
+      if (file === 'worldbook-manager.js') return { ok: true, status: 200, text: async () => oldCode };
+      return { ok: false, status: 404, text: async () => '' };
+    };
+    app.querySelector('.wbm-ver').click();
+    await waitFor(() => activePopup() && activePopup().dlg.querySelector('.wbm-update-dialog'));
+    let pop = activePopup();
+    await pop.ready;
+    assert(pop.dlg.textContent.includes('回退到 v0.0.1'), 'downgrade dialog title: ' + pop.dlg.textContent.slice(0, 60));
+    assert(pop.options.okButton === '回退到此版本', 'downgrade ok button label');
+    assert(pop.options.cancelButton === '取消', 'downgrade cancel button label');
+    assert(pop.dlg.textContent.includes('云端版本低于当前版本'), 'downgrade warning shown');
+    pop.complete(POPUP_RESULT.CANCELLED);
+    await sleep(60);
+    assert(trees[0].content === '// current', 'cancel downgrade keeps local script');
+    app.querySelector('.wbm-ver').click();
+    await waitFor(() => activePopup() && activePopup().dlg.querySelector('.wbm-update-dialog'));
+    pop = activePopup();
+    await pop.ready;
+    await clickOk(pop);
+    await waitFor(() => trees[0].content === oldCode);
+    assert(trees[0].content === oldCode, 'downgrade replaced local script');
+    assert(trees[0].name === '世界书批量管理', 'script name kept after downgrade');
+    assert(toasts.some((t) => t.type === 'success' && t.msg.includes('已回退到 v0.0.1')), 'downgrade success toast');
+  }
+
   console.log('\n=== FAILURES:', failures, '===');
   console.log('toasts tail:', toasts.slice(-6));
   process.exit(failures ? 1 : 0);

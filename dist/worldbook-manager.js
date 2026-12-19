@@ -1,4 +1,4 @@
-// 世界书批量管理 v3.1.0 —— 酒馆助手脚本
+// 世界书批量管理 v3.1.2 —— 酒馆助手脚本
 // 作者：离殇
 // 完全重构版：原生 DOM、虚拟滚动、无 jQuery 依赖、内置云端更新
 // 本文件由 src/ 自动生成，请修改 src/ 后执行 node scripts/build.mjs
@@ -20,7 +20,7 @@
   // 常量
   // ============================================================
 
-  const VERSION = '3.1.0';
+  const VERSION = '3.1.2';
   const UNDO_LIMIT = 8;
   const LS_KEY = 'wbm_prefs_v3';
   const COUNT_CACHE_KEY = 'wbm_counts_v3';
@@ -774,6 +774,7 @@
 .wbm-dialog-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--wbm-danger-soft); color: var(--wbm-danger); margin: 0 auto; }
 .wbm-dialog-icon svg { width: 20px; height: 20px; }
 .wbm-dialog-icon.wbm-ok { background: var(--wbm-ok-soft); color: var(--wbm-ok); }
+.wbm-dialog-icon.wbm-warn { background: var(--wbm-warn-soft); color: var(--wbm-warn); }
 .wbm-dialog-title { margin: 0; text-align: center; font-size: 16px; font-weight: 700; }
 .wbm-dialog-desc { margin: 0; text-align: center; color: var(--wbm-muted); font-size: 12.5px; line-height: 1.55; }
 .wbm-dialog-desc b { color: var(--wbm-text); }
@@ -3850,12 +3851,11 @@
     }).join('');
   }
 
-  function buildUpdateDialogHtml(manifest) {
+  function cloudDialogParts(manifest) {
     const sec = manifest.security && typeof manifest.security === 'object' ? manifest.security : {};
     const sum = sec.summary && typeof sec.summary === 'object' ? sec.summary : {};
     const level = sec.level || 'unknown';
     const levelText = level === 'pass' ? '通过' : level === 'warn' ? '有提示项' : level === 'fail' ? '未通过' : '未提供';
-    const levelClass = level === 'pass' ? ' is-ok' : '';
     const checks = Array.isArray(sec.checks) ? sec.checks.slice(0, 10) : [];
     const checksHtml = checks.map((c) => {
       const ok = c && c.status === 'pass';
@@ -3873,41 +3873,65 @@
     const reportUrl = typeof sec.reportUrl === 'string' && /^https?:\/\//i.test(sec.reportUrl) ? sec.reportUrl : '';
     const repoUrl = typeof manifest.repo === 'string' && /^https?:\/\//i.test(manifest.repo) ? manifest.repo : (CLOUD.repoUrl || '');
     const hash = String(manifest.sha256 || '');
+    const boxHtml = `<div class="wbm-info-box ${level === 'pass' ? 'wbm-info-ok' : ''}">
+        <div class="wbm-info-title" style="color:${level === 'pass' ? 'var(--wbm-ok)' : 'var(--wbm-warn)'}">${ICONS.check}<span>安全扫描：${escapeHtml(levelText)}</span></div>
+        <div class="wbm-sec-grid">${pills}</div>
+        ${checksHtml ? `<ul class="wbm-sec-list">${checksHtml}</ul>` : ''}
+        ${reportUrl ? `<a class="wbm-update-link" href="${escapeHtml(reportUrl)}" target="_blank" rel="noopener noreferrer">查看完整安全扫描报告</a>` : ''}
+      </div>`;
+    return { sec, sum, level, levelText, checks, checksHtml, pills, reportUrl, repoUrl, hash, boxHtml };
+  }
+
+  function buildUpdateDialogHtml(manifest) {
+    const p = cloudDialogParts(manifest);
     return `<div class="wbm-dialog wbm-update-dialog">
       <div class="wbm-dialog-icon wbm-ok wbm-update-icon">${ICONS.download}</div>
       <h3 class="wbm-dialog-title">发现新版本 v${escapeHtml(manifest.version)}</h3>
       <p class="wbm-update-versions"><span>当前 v${escapeHtml(VERSION)}</span><span>→</span><b>v${escapeHtml(manifest.version)}</b></p>
       <div class="wbm-update-notes">${renderUpdateNotes(manifest.changelog)}</div>
-      <div class="wbm-info-box ${level === 'pass' ? 'wbm-info-ok' : ''}">
-        <div class="wbm-info-title" style="color:${level === 'pass' ? 'var(--wbm-ok)' : 'var(--wbm-warn)'}">${ICONS.check}<span>安全扫描：${escapeHtml(levelText)}</span></div>
-        <div class="wbm-sec-grid">${pills}</div>
-        ${checksHtml ? `<ul class="wbm-sec-list">${checksHtml}</ul>` : ''}
-        ${reportUrl ? `<a class="wbm-update-link" href="${escapeHtml(reportUrl)}" target="_blank" rel="noopener noreferrer">查看完整安全扫描报告</a>` : ''}
+      ${p.boxHtml}
+      <p class="wbm-hash">SHA-256：${escapeHtml(p.hash)}</p>
+      <p class="wbm-dialog-desc">更新文件将在下载后校验 SHA-256，校验通过才会覆盖本地脚本。<br>${p.repoUrl ? `来源：${escapeHtml(p.repoUrl)}` : ''}</p>
+    </div>`;
+  }
+
+  function buildDowngradeDialogHtml(manifest) {
+    const p = cloudDialogParts(manifest);
+    return `<div class="wbm-dialog wbm-update-dialog">
+      <div class="wbm-dialog-icon wbm-warn wbm-update-icon">${ICONS.alert}</div>
+      <h3 class="wbm-dialog-title">回退到 v${escapeHtml(manifest.version)}？</h3>
+      <p class="wbm-update-versions"><span>当前 v${escapeHtml(VERSION)}</span><span>→</span><b>v${escapeHtml(manifest.version)}</b></p>
+      <div class="wbm-update-notes">${renderUpdateNotes(manifest.changelog)}</div>
+      <div class="wbm-info-box">
+        <div class="wbm-info-title" style="color:var(--wbm-warn)">${ICONS.alert}<span>云端版本低于当前版本</span></div>
+        <div>确认后会下载云端 v${escapeHtml(manifest.version)} 并覆盖本地脚本，回退后旧版本没有的新功能将不可用；下载后仍会校验 SHA-256，写入成功会自动重新加载。</div>
       </div>
-      <p class="wbm-hash">SHA-256：${escapeHtml(hash)}</p>
-      <p class="wbm-dialog-desc">更新文件将在下载后校验 SHA-256，校验通过才会覆盖本地脚本。<br>${repoUrl ? `来源：${escapeHtml(repoUrl)}` : ''}</p>
+      ${p.boxHtml}
+      <p class="wbm-hash">SHA-256：${escapeHtml(p.hash)}</p>
+      <p class="wbm-dialog-desc">仅在你手动点击版本号检查更新时才会提示回退，启动时不会自动降级。<br>${p.repoUrl ? `来源：${escapeHtml(p.repoUrl)}` : ''}</p>
     </div>`;
   }
 
   let updateChecking = false;
 
-  async function performCloudUpdate(manifest) {
-    notify('info', '正在下载更新 v' + manifest.version + '…');
+  async function performCloudUpdate(manifest, opts) {
+    const downgrade = !!(opts && opts.downgrade);
+    notify('info', (downgrade ? '正在下载 v' : '正在下载更新 v') + manifest.version + '…');
     let text;
     try {
       text = await downloadCloudScript(manifest);
     } catch (e) {
-      notify('error', '更新失败：' + (e && e.message ? e.message : e));
+      notify('error', (downgrade ? '回退失败：' : '更新失败：') + (e && e.message ? e.message : e));
       return false;
     }
     const loc = locateOwnScript();
     if (!loc) {
-      notify('error', '未能定位当前脚本，无法自动更新；请从 GitHub 手动下载新版导入');
+      notify('error', '未能定位当前脚本，无法自动' + (downgrade ? '回退' : '更新') + '；请从 GitHub 手动下载对应版本导入');
       return false;
     }
     try {
       await applyScriptContent(loc, text);
-      notify('success', '已更新到 v' + manifest.version + '，即将重新加载…');
+      notify('success', (downgrade ? '已回退到 v' : '已更新到 v') + manifest.version + '，即将重新加载…');
       scheduleReloadAfterUpdate();
       return true;
     } catch (e) {
@@ -3933,29 +3957,37 @@
         else console.debug('[WBM] 检查更新失败', e);
         return;
       }
-      if (compareVersions(manifest.version, VERSION) <= 0) {
+      const cmp = compareVersions(manifest.version, VERSION);
+      if (cmp === 0) {
         if (manual) notify('info', '当前已是最新版本 v' + VERSION);
         return;
       }
-      if (!manual && updateSkipped(manifest.version)) return;
+      const downgrade = cmp < 0;
+      // 启动自动检查只升级；回退只在手动点击版本号时提供
+      if (downgrade && !manual) return;
+      if (!downgrade && !manual && updateSkipped(manifest.version)) return;
 
       ensureHostStyle();
       const STg = getST();
       if (typeof STg.callGenericPopup !== 'function') {
-        if (manual) notify('warning', '当前环境无法弹出更新公告');
+        if (manual) notify('warning', downgrade ? '当前环境无法弹出回退公告' : '当前环境无法弹出更新公告');
         return;
       }
-      const res = await STg.callGenericPopup(withStyle(buildUpdateDialogHtml(manifest)), STg.POPUP_TYPE.CONFIRM, '', {
-        okButton: '立即更新',
-        cancelButton: '暂不更新',
-        allowVerticalScrolling: true,
-      });
+      const dialogHtml = downgrade ? buildDowngradeDialogHtml(manifest) : buildUpdateDialogHtml(manifest);
+      const dialogOpts = downgrade
+        ? { okButton: '回退到此版本', cancelButton: '取消', allowVerticalScrolling: true }
+        : { okButton: '立即更新', cancelButton: '暂不更新', allowVerticalScrolling: true };
+      const res = await STg.callGenericPopup(withStyle(dialogHtml), STg.POPUP_TYPE.CONFIRM, '', dialogOpts);
       if (res !== STg.POPUP_RESULT.AFFIRMATIVE) {
+        if (downgrade) {
+          if (manual) notify('info', '已取消回退，当前仍为 v' + VERSION);
+          return;
+        }
         markUpdateSkipped(manifest.version);
         if (manual) notify('info', '已暂不更新，可随时点击版本号再次检查');
         return;
       }
-      await performCloudUpdate(manifest);
+      await performCloudUpdate(manifest, { downgrade });
     } finally {
       updateChecking = false;
     }

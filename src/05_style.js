@@ -175,6 +175,7 @@
 .wbm-dialog-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--wbm-danger-soft); color: var(--wbm-danger); margin: 0 auto; }
 .wbm-dialog-icon svg { width: 20px; height: 20px; }
 .wbm-dialog-icon.wbm-ok { background: var(--wbm-ok-soft); color: var(--wbm-ok); }
+.wbm-dialog-icon.wbm-warn { background: var(--wbm-warn-soft); color: var(--wbm-warn); }
 .wbm-dialog-title { margin: 0; text-align: center; font-size: 16px; font-weight: 700; }
 .wbm-dialog-desc { margin: 0; text-align: center; color: var(--wbm-muted); font-size: 12.5px; line-height: 1.55; }
 .wbm-dialog-desc b { color: var(--wbm-text); }

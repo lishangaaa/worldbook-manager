@@ -1,7 +1,7 @@
 {
   "scanner": "wbm-security-scan",
   "scannerVersion": "1.0.0",
-  "generatedAt": "2026-12-19T12:02:58.375Z",
+  "generatedAt": "2026-12-19T12:44:58.083Z",
   "overall": {
     "level": "pass",
     "summary": {
@@ -16,14 +16,14 @@
     {
       "scanner": "wbm-security-scan",
       "scannerVersion": "1.0.0",
-      "generatedAt": "2026-12-19T12:02:58.373Z",
+      "generatedAt": "2026-12-19T12:44:58.064Z",
       "target": {
         "file": "worldbook-manager.js",
         "kind": "main",
-        "version": "3.1.0",
-        "sha256": "3bad67a2d6c3f28d544c5422e3f1e8c3ceea13f3757c7aeed48931e6b3980fbc",
-        "bytes": 163120,
-        "lines": 4046,
+        "version": "3.1.2",
+        "sha256": "1ab602b65bee390009c0b6b4b38e98f46560ebe8efe1ea48ebc5b5d750298ded",
+        "bytes": 165415,
+        "lines": 4078,
         "longestLine": 465
       },
       "level": "pass",
@@ -104,14 +104,14 @@
           "detail": "共 19 处；动态文本统一经 escapeHtml 转义，且构建测试包含 XSS 注入用例",
           "count": 19,
           "lines": [
-            870,
-            1805,
-            1990,
-            2082,
-            2086,
-            2090,
-            2098,
-            2102,
+            871,
+            1806,
+            1991,
+            2083,
+            2087,
+            2091,
+            2099,
+            2103,
             "…"
           ]
         },
@@ -122,7 +122,7 @@
           "detail": "仅用于按 SRI 完整性校验加载 JSZip（备份打包），不加载其它代码",
           "count": 1,
           "lines": [
-            1061
+            1062
           ]
         }
       ],
@@ -154,15 +154,15 @@
           },
           {
             "url": "https://cdn.staticfile.net/jszip/3.10.1/jszip.min.js",
-            "line": 1100
-          },
-          {
-            "url": "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
             "line": 1101
           },
           {
-            "url": "https://unpkg.com/jszip@3.10.1/dist/jszip.min.js",
+            "url": "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
             "line": 1102
+          },
+          {
+            "url": "https://unpkg.com/jszip@3.10.1/dist/jszip.min.js",
+            "line": 1103
           }
         ],
         "fetchCalls": 1
@@ -193,11 +193,11 @@
     {
       "scanner": "wbm-security-scan",
       "scannerVersion": "1.0.0",
-      "generatedAt": "2026-12-19T12:02:58.374Z",
+      "generatedAt": "2026-12-19T12:44:58.082Z",
       "target": {
         "file": "loader.js",
         "kind": "loader",
-        "version": "3.1.0",
+        "version": "3.1.2",
         "sha256": "973b99bd357695f97f5c3cbbf8578f1d3482bcb490537919385dd2cdc8069793",
         "bytes": 21329,
         "lines": 432,

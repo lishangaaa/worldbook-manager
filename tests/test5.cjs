@@ -244,6 +244,16 @@ function findScript(trees, id) {
     assert(env.popups.length === 0, 'no popup when already latest');
   }
 
+  console.log('5b) main script: remote older than current → auto check ignores (no auto downgrade)');
+  {
+    const olderManifest = { version: '0.0.1', file: 'worldbook-manager.js', sha256: sha256('// older\n'), changelog: '- old', security: { level: 'pass', summary: {}, checks: [] } };
+    const env = makeEnv({ speedUp: true, routes: { 'manifest.json': JSON.stringify(olderManifest), 'worldbook-manager.js': '// older\n' } });
+    env.run(mainSrc);
+    await sleep(150);
+    assert(env.popups.length === 0, 'no popup for older remote version on startup');
+    assert(findScript(env.trees, 'wbm-id').content === '// old', 'local script untouched');
+  }
+
   console.log('6) loader: fetch manifest → confirm → download & verify → overwrite loader with main script');
   {
     const mainCode = '// main script from cloud ' + version + '\n';
