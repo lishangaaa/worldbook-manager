@@ -5,7 +5,7 @@
   "file": "worldbook-manager.js",
   "sha256": "3bad67a2d6c3f28d544c5422e3f1e8c3ceea13f3757c7aeed48931e6b3980fbc",
   "size": 163120,
-  "publishedAt": "2026-12-19T12:02:01.512Z",
+  "publishedAt": "2026-12-19T12:02:58.376Z",
   "repo": "https://github.com/lishangaaa/worldbook-manager",
   "changelog": "- 新增云端更新：启动时自动检查 GitHub 上的新版本，并弹出更新公告\n- 更新公告同步展示安全扫描结果（严重 / 高危 / 中危 / 低危 / 提示 数量与检查项）及完整报告链接\n- 点击「立即更新」后会下载新版本并校验 SHA-256，校验通过才覆盖本地脚本并自动重载；点击「暂不更新」则保持当前版本不变\n- 管理器标题旁的版本号现在可以点击，随时手动检查更新\n- 新增「云更新加载器」脚本：导入后自动从 GitHub 拉取最新版，不再需要手动反复导入\n- 条目列表改用虚拟滚动，大世界书更流畅；适配最新酒馆助手的分组字段与绑定数据条目\n- 新增键盘操作、加载失败重试与手机端底部面板",
   "security": {
@@ -80,7 +80,7 @@
       }
     ],
     "sha256": "3bad67a2d6c3f28d544c5422e3f1e8c3ceea13f3757c7aeed48931e6b3980fbc",
-    "scannedAt": "2026-12-19T12:02:01.502Z",
+    "scannedAt": "2026-12-19T12:02:58.373Z",
     "scannerVersion": "1.0.0",
     "reportUrl": "https://raw.githubusercontent.com/lishangaaa/worldbook-manager/main/dist/scan-report.json",
     "reportMarkdownUrl": "https://raw.githubusercontent.com/lishangaaa/worldbook-manager/main/dist/scan-report.md"

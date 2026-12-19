@@ -1,7 +1,7 @@
 {
   "scanner": "wbm-security-scan",
   "scannerVersion": "1.0.0",
-  "generatedAt": "2026-12-19T12:02:01.507Z",
+  "generatedAt": "2026-12-19T12:02:58.375Z",
   "overall": {
     "level": "pass",
     "summary": {
@@ -16,7 +16,7 @@
     {
       "scanner": "wbm-security-scan",
       "scannerVersion": "1.0.0",
-      "generatedAt": "2026-12-19T12:02:01.502Z",
+      "generatedAt": "2026-12-19T12:02:58.373Z",
       "target": {
         "file": "worldbook-manager.js",
         "kind": "main",
@@ -193,7 +193,7 @@
     {
       "scanner": "wbm-security-scan",
       "scannerVersion": "1.0.0",
-      "generatedAt": "2026-12-19T12:02:01.506Z",
+      "generatedAt": "2026-12-19T12:02:58.374Z",
       "target": {
         "file": "loader.js",
         "kind": "loader",
