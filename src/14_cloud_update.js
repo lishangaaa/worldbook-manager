@@ -191,17 +191,43 @@
     return { sec, sum, level, levelText, checks, checksHtml, pills, reportUrl, repoUrl, hash, boxHtml };
   }
 
-  function buildUpdateDialogHtml(manifest) {
+  function buildUpdateDialogHtml(manifest, opts) {
+    const same = !!(opts && opts.sameVersion);
+    const localSha = opts && opts.localSha ? String(opts.localSha) : '';
     const p = cloudDialogParts(manifest);
+    const title = same
+      ? `发现 v${escapeHtml(manifest.version)} 的云端更新`
+      : `发现新版本 v${escapeHtml(manifest.version)}`;
+    const versions = same
+      ? `<p class="wbm-update-versions"><span>版本 v${escapeHtml(VERSION)}</span><span>·</span><b>内容有变化</b></p>`
+      : `<p class="wbm-update-versions"><span>当前 v${escapeHtml(VERSION)}</span><span>→</span><b>v${escapeHtml(manifest.version)}</b></p>`;
+    const desc = same
+      ? '云端脚本版本号与本地相同，但 SHA-256 不同（同版本重新发布）。下载后校验 SHA-256，校验通过才会覆盖本地脚本。'
+      : '更新文件将在下载后校验 SHA-256，校验通过才会覆盖本地脚本。';
     return `<div class="wbm-dialog wbm-update-dialog">
       <div class="wbm-dialog-icon wbm-ok wbm-update-icon">${ICONS.download}</div>
-      <h3 class="wbm-dialog-title">发现新版本 v${escapeHtml(manifest.version)}</h3>
-      <p class="wbm-update-versions"><span>当前 v${escapeHtml(VERSION)}</span><span>→</span><b>v${escapeHtml(manifest.version)}</b></p>
+      <h3 class="wbm-dialog-title">${title}</h3>
+      ${versions}
       <div class="wbm-update-notes">${renderUpdateNotes(manifest.changelog)}</div>
       ${p.boxHtml}
-      <p class="wbm-hash">SHA-256：${escapeHtml(p.hash)}</p>
-      <p class="wbm-dialog-desc">更新文件将在下载后校验 SHA-256，校验通过才会覆盖本地脚本。<br>${p.repoUrl ? `来源：${escapeHtml(p.repoUrl)}` : ''}</p>
+      ${same && localSha ? `<p class="wbm-hash">本地 SHA-256：${escapeHtml(localSha)}</p>` : ''}
+      <p class="wbm-hash">${same ? '云端 ' : ''}SHA-256：${escapeHtml(p.hash)}</p>
+      <p class="wbm-dialog-desc">${desc}<br>${p.repoUrl ? `来源：${escapeHtml(p.repoUrl)}` : ''}</p>
     </div>`;
+  }
+
+  function ownScriptSha256() {
+    try {
+      const loc = locateOwnScript();
+      if (!loc) return '';
+      const getTrees = callGlobalFn('getScriptTrees');
+      if (!getTrees) return '';
+      const node = findScriptInTrees(getTrees({ type: loc.type }), loc.id);
+      if (!node || typeof node.content !== 'string') return '';
+      return sha256Hex(node.content);
+    } catch (e) {
+      return '';
+    }
   }
 
   function buildDowngradeDialogHtml(manifest) {
@@ -267,14 +293,21 @@
         return;
       }
       const cmp = compareVersions(manifest.version, VERSION);
-      if (cmp === 0) {
-        if (manual) notify('info', '当前已是最新版本 v' + VERSION);
-        return;
-      }
       const downgrade = cmp < 0;
-      // 启动自动检查只升级；回退只在手动点击版本号时提供
+      let sameChange = false;
+      let localSha = '';
+      if (cmp === 0) {
+        localSha = ownScriptSha256();
+        if (!localSha || localSha === manifest.sha256) {
+          if (manual) notify('info', '当前已是最新版本 v' + VERSION);
+          return;
+        }
+        sameChange = true;
+      }
+      // 启动自动检查只升级（含同版本内容变化）；回退只在手动点击版本号时提供
       if (downgrade && !manual) return;
-      if (!downgrade && !manual && updateSkipped(manifest.version)) return;
+      const skipKey = sameChange ? (manifest.version + '#' + manifest.sha256.slice(0, 12)) : String(manifest.version);
+      if (!downgrade && !manual && updateSkipped(skipKey)) return;
 
       ensureHostStyle();
       const STg = getST();
@@ -282,7 +315,9 @@
         if (manual) notify('warning', downgrade ? '当前环境无法弹出回退公告' : '当前环境无法弹出更新公告');
         return;
       }
-      const dialogHtml = downgrade ? buildDowngradeDialogHtml(manifest) : buildUpdateDialogHtml(manifest);
+      const dialogHtml = downgrade
+        ? buildDowngradeDialogHtml(manifest)
+        : buildUpdateDialogHtml(manifest, { sameVersion: sameChange, localSha });
       const dialogOpts = downgrade
         ? { okButton: '回退到此版本', cancelButton: '取消', allowVerticalScrolling: true }
         : { okButton: '立即更新', cancelButton: '暂不更新', allowVerticalScrolling: true };
@@ -292,11 +327,11 @@
           if (manual) notify('info', '已取消回退，当前仍为 v' + VERSION);
           return;
         }
-        markUpdateSkipped(manifest.version);
+        markUpdateSkipped(skipKey);
         if (manual) notify('info', '已暂不更新，可随时点击版本号再次检查');
         return;
       }
-      await performCloudUpdate(manifest, { downgrade });
+      await performCloudUpdate(manifest, { downgrade, sameVersion: sameChange });
     } finally {
       updateChecking = false;
     }

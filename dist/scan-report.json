@@ -1,7 +1,7 @@
 {
   "scanner": "wbm-security-scan",
   "scannerVersion": "1.0.0",
-  "generatedAt": "2026-12-19T12:44:58.083Z",
+  "generatedAt": "2026-12-19T12:48:23.843Z",
   "overall": {
     "level": "pass",
     "summary": {
@@ -16,14 +16,14 @@
     {
       "scanner": "wbm-security-scan",
       "scannerVersion": "1.0.0",
-      "generatedAt": "2026-12-19T12:44:58.064Z",
+      "generatedAt": "2026-12-19T12:48:23.833Z",
       "target": {
         "file": "worldbook-manager.js",
         "kind": "main",
-        "version": "3.1.2",
-        "sha256": "1ab602b65bee390009c0b6b4b38e98f46560ebe8efe1ea48ebc5b5d750298ded",
-        "bytes": 165415,
-        "lines": 4078,
+        "version": "3.1.0",
+        "sha256": "c9c831b9b47c8a9f7b9c033a89913850e42aabc6ceb031f48df25e17707ee04e",
+        "bytes": 166971,
+        "lines": 4113,
         "longestLine": 465
       },
       "level": "pass",
@@ -193,11 +193,11 @@
     {
       "scanner": "wbm-security-scan",
       "scannerVersion": "1.0.0",
-      "generatedAt": "2026-12-19T12:44:58.082Z",
+      "generatedAt": "2026-12-19T12:48:23.842Z",
       "target": {
         "file": "loader.js",
         "kind": "loader",
-        "version": "3.1.2",
+        "version": "3.1.0",
         "sha256": "973b99bd357695f97f5c3cbbf8578f1d3482bcb490537919385dd2cdc8069793",
         "bytes": 21329,
         "lines": 432,

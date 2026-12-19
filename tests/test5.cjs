@@ -235,13 +235,44 @@ function findScript(trees, id) {
     assert(env.fetchLog.some((f) => f.url.includes(secondHost)), 'second mirror was tried: ' + secondHost);
   }
 
-  console.log('5) main script: already latest → no popup');
+  console.log('5) main script: already latest (same version + same sha) → no popup');
   {
-    const manifest = { version, file: 'worldbook-manager.js', sha256: sha256('x'), changelog: '- same', security: { level: 'pass', summary: {}, checks: [] } };
+    const manifest = { version, file: 'worldbook-manager.js', sha256: sha256('// old'), changelog: '- same', security: { level: 'pass', summary: {}, checks: [] } };
     const env = makeEnv({ speedUp: true, routes: { 'manifest.json': JSON.stringify(manifest) } });
     env.run(mainSrc);
     await sleep(150);
     assert(env.popups.length === 0, 'no popup when already latest');
+  }
+
+  console.log('5a) main script: same version but sha differs → update popup → confirm → local script updated');
+  {
+    const newCode = '// same version republished content\n';
+    const manifest = { version, file: 'worldbook-manager.js', sha256: sha256(newCode), changelog: '- 同版本重新发布', security: { level: 'pass', summary: {}, checks: [] } };
+    const env = makeEnv({ speedUp: true, routes: { 'manifest.json': JSON.stringify(manifest), 'worldbook-manager.js': newCode } });
+    env.run(mainSrc);
+    await waitFor(() => env.popups.length > 0, 2000);
+    assert(env.popups.length === 1, 'popup shown for same-version content change');
+    const html = env.popups[0].html;
+    assert(html.includes('发现 v' + version + ' 的云端更新'), 'popup title mentions same-version update');
+    assert(html.includes('内容有变化'), 'popup says content changed');
+    assert(html.includes('本地 SHA-256'), 'popup shows local hash');
+    assert(env.popups[0].options.okButton === '立即更新', 'ok button label');
+    env.resolvePopup(0, 1);
+    await waitFor(() => findScript(env.trees, 'wbm-id').content === newCode, 2000);
+    assert(findScript(env.trees, 'wbm-id').content === newCode, 'local script updated on same-version change');
+  }
+
+  console.log('5b-2) main script: same version different sha → decline remembers version#hash skip key');
+  {
+    const newCode = '// same version republished content 2\n';
+    const manifest = { version, file: 'worldbook-manager.js', sha256: sha256(newCode), changelog: '- x', security: { level: 'pass', summary: {}, checks: [] } };
+    const env = makeEnv({ speedUp: true, routes: { 'manifest.json': JSON.stringify(manifest), 'worldbook-manager.js': newCode } });
+    env.run(mainSrc);
+    await waitFor(() => env.popups.length > 0, 2000);
+    env.resolvePopup(0, null);
+    await sleep(60);
+    assert(findScript(env.trees, 'wbm-id').content === '// old', 'local script untouched on decline');
+    assert(env.window.sessionStorage.getItem('wbm_skip_update') === version + '#' + manifest.sha256.slice(0, 12), 'decline stored as version#hash');
   }
 
   console.log('5b) main script: remote older than current → auto check ignores (no auto downgrade)');

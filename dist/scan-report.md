@@ -1,14 +1,14 @@
 # 安全扫描报告（全部文件）
 
 - 扫描器：wbm-security-scan v1.0.0
-- 生成时间：2026-12-19T12:44:58.083Z
+- 生成时间：2026-12-19T12:48:23.843Z
 - 总体结论：**通过**
 - 统计：严重 0 · 高危 0 · 中危 0 · 低危 0 · 提示 3
 
-## worldbook-manager.js（main，v3.1.2）
+## worldbook-manager.js（main，v3.1.0）
 
-- SHA-256：`1ab602b65bee390009c0b6b4b38e98f46560ebe8efe1ea48ebc5b5d750298ded`
-- 大小：165415 字节 / 4078 行
+- SHA-256：`c9c831b9b47c8a9f7b9c033a89913850e42aabc6ceb031f48df25e17707ee04e`
+- 大小：166971 字节 / 4113 行
 - 结论：通过
 
 | 检查项 | 结果 | 说明 |
@@ -38,7 +38,7 @@
 - raw.githubusercontent.com
 - unpkg.com
 
-## loader.js（loader，v3.1.2）
+## loader.js（loader，v3.1.0）
 
 - SHA-256：`973b99bd357695f97f5c3cbbf8578f1d3482bcb490537919385dd2cdc8069793`
 - 大小：21329 字节 / 432 行
