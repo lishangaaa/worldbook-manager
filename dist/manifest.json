@@ -5,7 +5,7 @@
   "file": "worldbook-manager.js",
   "sha256": "c9c831b9b47c8a9f7b9c033a89913850e42aabc6ceb031f48df25e17707ee04e",
   "size": 166971,
-  "publishedAt": "2026-12-19T12:48:23.848Z",
+  "publishedAt": "2026-12-19T12:48:53.305Z",
   "repo": "https://github.com/lishangaaa/worldbook-manager",
   "changelog": "- 新增手动回退版本：点击管理器标题旁的版本号检查更新时，如果云端版本低于当前版本，会弹出回退确认框，确认后下载并校验 SHA-256，覆盖本地脚本并自动重载；启动时自动检查仍然只升级、不自动降级\n- 版本号相同时也会比较内容：若云端脚本的 SHA-256 与本地不同（同版本重新发布），同样会提示更新，确认后覆盖本地脚本并自动重载\n- 新增云端更新：启动时自动检查 GitHub 上的新版本，并弹出更新公告\n- 更新公告同步展示安全扫描结果（严重 / 高危 / 中危 / 低危 / 提示 数量与检查项）及完整报告链接\n- 点击「立即更新」后会下载新版本并校验 SHA-256，校验通过才覆盖本地脚本并自动重载；点击「暂不更新」则保持当前版本不变\n- 管理器标题旁的版本号现在可以点击，随时手动检查更新\n- 新增「云更新加载器」脚本：导入后自动从 GitHub 拉取最新版，不再需要手动反复导入\n- 条目列表改用虚拟滚动，大世界书更流畅；适配最新酒馆助手的分组字段与绑定数据条目\n- 新增键盘操作、加载失败重试与手机端底部面板",
   "security": {
@@ -80,7 +80,7 @@
       }
     ],
     "sha256": "c9c831b9b47c8a9f7b9c033a89913850e42aabc6ceb031f48df25e17707ee04e",
-    "scannedAt": "2026-12-19T12:48:23.833Z",
+    "scannedAt": "2026-12-19T12:48:53.302Z",
     "scannerVersion": "1.0.0",
     "reportUrl": "https://raw.githubusercontent.com/lishangaaa/worldbook-manager/main/dist/scan-report.json",
     "reportMarkdownUrl": "https://raw.githubusercontent.com/lishangaaa/worldbook-manager/main/dist/scan-report.md"
