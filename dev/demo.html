@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WBM Demo</title>
+<style>
+  :root {
+    --SmartThemeBodyColor: #e8eaed;
+    --SmartThemeQuoteColor: #9aa4ae;
+    --SmartThemeBlurTintColor: rgba(16, 19, 24, .92);
+    --SmartThemeBorderColor: rgba(255, 255, 255, .12);
+    --mainFontFamily: -apple-system, "Segoe UI", "Noto Sans SC", sans-serif;
+  }
+  html, body { margin: 0; height: 100%; background: #101318; color: #e8eaed; font-family: var(--mainFontFamily); }
+  body { display: flex; justify-content: center; }
+  #extensionsMenu {
+    position: fixed; top: 12px; left: 12px; width: 220px; background: rgba(30, 34, 42, .95);
+    border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .list-group-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .list-group-item:hover { background: rgba(255, 255, 255, .08); }
+  .fa-book-open::before { content: '📖'; }
+  .popup-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 12px; }
+  .popup { background: #1b2028; color: var(--SmartThemeBodyColor); border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px;
+    width: min(900px, 96vw); max-height: 92vh; overflow: auto; padding: 16px 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
+  .popup-controls { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  .popup-button { background: rgba(255, 255, 255, .08); color: #e8eaed; border: 1px solid rgba(255, 255, 255, .15); border-radius: 8px; padding: 7px 16px; font-size: 13px; cursor: pointer; }
+  .popup-button-ok { background: #2b9fbe; border-color: #2b9fbe; color: #fff; }
+  .popup-button-ok:disabled { opacity: .4; cursor: not-allowed; }
+  #toasts { position: fixed; bottom: 14px; right: 14px; display: flex; flex-direction: column; gap: 6px; z-index: 100; font-size: 13px; max-width: 320px; }
+  .toast { background: rgba(30, 36, 44, .96); border: 1px solid rgba(255, 255, 255, .14); border-radius: 9px; padding: 8px 12px; }
+  .toast.success { border-color: rgba(63, 157, 99, .6); }
+  .toast.error { border-color: rgba(224, 96, 96, .7); }
+</style>
+</head>
+<body>
+<div id="extensionsMenu"></div>
+<div id="toasts"></div>
+
+<script>
+// ---------- 简易酒馆宿主模拟 ----------
+window.toastr = {};
+for (const t of ['success', 'info', 'warning', 'error']) {
+  window.toastr[t] = (msg) => {
+    const el = document.createElement('div');
+    el.className = 'toast ' + t;
+    el.textContent = String(msg);
+    document.getElementById('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 2600);
+  };
+}
+window.tavern_events = { APP_READY: 'app_ready' };
+window.eventOn = (ev, fn) => { setTimeout(fn, 0); return { stop() {} }; };
+
+class Popup {
+  constructor(content, type, input, options) {
+    this.options = options || {};
+    this.overlay = document.createElement('div');
+    this.overlay.className = 'popup-overlay';
+    this.dlg = document.createElement('dialog');
+    this.dlg.className = 'popup';
+    this.dlg.innerHTML = '<div class="popup-body">' + content + '</div><div class="popup-controls"><button type="button" class="popup-button popup-button-ok">OK</button><button type="button" class="popup-button popup-button-cancel">Cancel</button></div>';
+    const ok = this.dlg.querySelector('.popup-button-ok');
+    const cancel = this.dlg.querySelector('.popup-button-cancel');
+    if (this.options.okButton) ok.textContent = this.options.okButton;
+    if (this.options.cancelButton) cancel.textContent = this.options.cancelButton;
+    ok.onclick = () => { if (!ok.disabled) this.complete(1); };
+    cancel.onclick = () => this.complete(null);
+    this.overlay.appendChild(this.dlg);
+  }
+  show() {
+    document.body.appendChild(this.overlay);
+    try { this.dlg.showModal(); } catch (e) { this.dlg.setAttribute('open', ''); }
+    this._p = new Promise((res) => { this._res = res; });
+    this.ready = (async () => { if (this.options.onOpen) await this.options.onOpen(this); })();
+    return this._p;
+  }
+  complete(r) { this._res(r); this.overlay.remove(); }
+}
+window.SillyTavern = {
+  POPUP_TYPE: { TEXT: 1, CONFIRM: 2 },
+  POPUP_RESULT: { AFFIRMATIVE: 1, NEGATIVE: 0, CANCELLED: null },
+  Popup,
+  callGenericPopup: async (content, type, input, options) => {
+    const p = new Popup(content, type, input, options);
+    const pr = p.show();
+    await p.ready;
+    return pr;
+  },
+  characters: [
+    { name: '艾琳', avatar: 'a.png' },
+    { name: '卡尔', avatar: 'b.png' },
+  ],
+  characterId: '0',
+  getContext() { return { characters: this.characters, characterId: this.characterId, groupId: '' }; },
+};
+
+function mkEntry(uid, name, o) {
+  o = o || {};
+  return {
+    uid, name,
+    enabled: o.enabled !== false,
+    strategy: { type: o.type || 'selective', keys: o.keys || ['关键词' + uid], keys_secondary: { logic: 'and_any', keys: o.sec || [] }, scan_depth: 'same_as_global' },
+    position: { type: o.pos || 'at_depth', role: 'system', depth: 4, order: o.order || 100 },
+    content: o.content || ('这里是第 ' + uid + ' 个条目的正文内容。它描述了世界观设定、人物关系或剧情线索，用于在对话中触发相关记忆。\n第二行内容用于预览展示。'),
+    probability: 100,
+    recursion: { prevent_incoming: false, prevent_outgoing: false, delay_until: null },
+    effect: { sticky: null, cooldown: null, delay: null },
+    extra: o.extra || {},
+  };
+}
+const booksData = {
+  '幻想世界设定集': Array.from({ length: 2000 }, (_, i) => mkEntry(i + 1, ['王都概览', '魔法体系', '教会势力', '精灵森林', '矮人矿脉', '古代遗迹', '星象预言'][i % 7] + (i > 6 ? ' · ' + (i + 1) : ''), {
+    keys: i === 0 ? ['王都', '首都', '王城'] : i === 1 ? ['魔法', '咒语', '法师'] : ['触发词' + (i + 1), '关键词' + (i + 1)],
+    type: i % 9 === 0 ? 'constant' : 'selective',
+    enabled: i % 6 !== 0,
+    content: i === 4 ? '重复的条目正文内容，用来测试重复检测。' : (i === 5 ? '重复的条目正文内容，用来测试重复检测。' : undefined),
+    extra: {},
+    ...(i % 8 === 0 ? { group: '主线', groupWeight: 80 } : {}),
+  })),
+  '角色卡 - 艾琳': [mkEntry(1, '艾琳 · 背景', { keys: ['艾琳'], content: '艾琳出生于北境的猎人之家……' }), mkEntry(2, '艾琳 · 口头禅', { type: 'constant', content: '「交给我吧。」' })],
+  '临时世界书': [],
+  'Scarlet 世界线': Array.from({ length: 12 }, (_, i) => mkEntry(i + 1, '事件 ' + (i + 1), { enabled: i % 2 === 0 })),
+};
+booksData['幻想世界设定集'].push({
+  uid: 1000001, name: '酒馆助手绑定数据（勿删）', enabled: false,
+  strategy: { type: 'vectorized', keys: [], keys_secondary: { logic: 'and_any', keys: [] }, scan_depth: 'same_as_global' },
+  position: { type: 'before_character_definition', role: 'system', depth: 4, order: 1000000 },
+  content: '绑定数据', probability: 0,
+  recursion: { prevent_incoming: true, prevent_outgoing: true, delay_until: null },
+  effect: { sticky: null, cooldown: null, delay: null },
+  extra: { tavern_helper: { scripts: [{ id: 'demo-script' }] } },
+});
+const books = new Map(Object.entries(booksData));
+const globalBooks = ['幻想世界设定集'];
+const charWB = { 'a.png': { primary: '角色卡 - 艾琳', additional: [] }, 'b.png': { primary: 'Scarlet 世界线', additional: [] } };
+window.TavernHelper = {
+  getWorldbookNames: () => Array.from(books.keys()),
+  getWorldbook: async (n) => JSON.parse(JSON.stringify(books.get(n))),
+  deleteWorldbook: async (n) => books.delete(n),
+  updateWorldbookWith: async (n, fn) => { const l = JSON.parse(JSON.stringify(books.get(n))); const r = await fn(l); books.set(n, JSON.parse(JSON.stringify(r))); return books.get(n); },
+  replaceWorldbook: async (n, e) => { books.set(n, JSON.parse(JSON.stringify(e))); },
+  deleteWorldbookEntries: async (n, pred) => { const list = books.get(n); const del = list.filter(pred); books.set(n, list.filter((e) => !pred(e))); return { deleted_entries: del }; },
+  getGlobalWorldbookNames: () => globalBooks.slice(),
+  rebindGlobalWorldbooks: async (n) => { globalBooks.length = 0; globalBooks.push(...n); },
+  getChatWorldbookName: () => null,
+  getCharWorldbookNames: (id) => {
+    if (id === 'current') return charWB['a.png'] ? JSON.parse(JSON.stringify(charWB['a.png'])) : null;
+    if (id === 'a.png' || id === '艾琳') return charWB['a.png'] ? JSON.parse(JSON.stringify(charWB['a.png'])) : null;
+    if (id === 'b.png' || id === '卡尔') return charWB['b.png'] ? JSON.parse(JSON.stringify(charWB['b.png'])) : null;
+    return null;
+  },
+  rebindCharWorldbooks: async (id, w) => {
+    if (id !== 'current') throw new Error('目前不支持对非当前角色卡调用 bindCharWorldbooks');
+    charWB['a.png'] = JSON.parse(JSON.stringify(w));
+  },
+};
+// 让保存备份走浏览器下载
+window.showSaveFilePicker = undefined;
+</script>
+<script src="../dist/worldbook-manager.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+name: build-test-scan
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'dist/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install test dependencies
+        run: npm ci --prefix tests --no-audit --no-fund
+
+      - name: Build, test, security scan and package
+        run: node scripts/build.mjs
+        env:
+          WBM_NO_MIRROR: '1'
+
+      - name: Publish security scan summary
+        run: cat dist/scan-report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit dist
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist
+          if git diff --cached --quiet; then
+            echo "dist 没有变化"
+          else
+            VER=$(node -p "require('./dist/manifest.json').version")
+            git commit -m "chore: publish v${VER} [skip ci]"
+            git push
+          fi
+
+      - name: Upload dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wbm-dist
+          path: dist/

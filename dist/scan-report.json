@@ -1,0 +1,337 @@
+{
+  "scanner": "wbm-security-scan",
+  "scannerVersion": "1.0.0",
+  "generatedAt": "2026-12-19T11:26:17.156Z",
+  "overall": {
+    "level": "pass",
+    "summary": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 3
+    }
+  },
+  "targets": [
+    {
+      "scanner": "wbm-security-scan",
+      "scannerVersion": "1.0.0",
+      "generatedAt": "2026-12-19T11:26:17.121Z",
+      "target": {
+        "file": "worldbook-manager.js",
+        "kind": "main",
+        "version": "3.2.0",
+        "sha256": "c3940532d11bab6d39cff6ec931bcefeff20529e5fcf2ab71ecae751452ac887",
+        "bytes": 163144,
+        "lines": 4046,
+        "longestLine": 465
+      },
+      "level": "pass",
+      "summary": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "info": 2
+      },
+      "checks": [
+        {
+          "id": "obfuscation",
+          "title": "代码无混淆",
+          "status": "pass",
+          "detail": "源码可读，未发现压缩/编码混淆"
+        },
+        {
+          "id": "dynamic-exec",
+          "title": "无动态代码执行",
+          "status": "pass",
+          "detail": "未使用 eval / new Function / document.write"
+        },
+        {
+          "id": "network",
+          "title": "网络访问白名单",
+          "status": "pass",
+          "detail": "cdn.jsdelivr.net、cdn.staticfile.net、fastly.jsdelivr.net、github.com、raw.githubusercontent.com、unpkg.com"
+        },
+        {
+          "id": "upload",
+          "title": "不上传用户数据",
+          "status": "pass",
+          "detail": "仅 GET 请求（更新清单/脚本、CDN 库）"
+        },
+        {
+          "id": "storage",
+          "title": "本地存储仅已知键",
+          "status": "pass",
+          "detail": "wbm_counts_v3、wbm_prefs_v3、wbm_skip_update"
+        },
+        {
+          "id": "xss",
+          "title": "DOM 注入防护",
+          "status": "pass",
+          "detail": "动态文本经 escapeHtml 转义（含 XSS 注入测试）"
+        },
+        {
+          "id": "external",
+          "title": "外部库完整性校验",
+          "status": "pass",
+          "detail": "JSZip 使用 SHA-384 SRI + crossorigin 加载"
+        },
+        {
+          "id": "secrets",
+          "title": "无敏感凭证",
+          "status": "pass",
+          "detail": "未发现 API Key / Token / 私钥"
+        },
+        {
+          "id": "permissions",
+          "title": "权限说明",
+          "status": "pass",
+          "detail": "剪贴板复制（用户点击时）；备份文件下载/保存（用户点击时）；访问宿主页面菜单与样式（酒馆助手脚本常规能力）"
+        },
+        {
+          "id": "tests",
+          "title": "自动化测试",
+          "status": "pass",
+          "detail": "构建时通过 6 套测试（含 XSS 注入用例）"
+        }
+      ],
+      "findings": [
+        {
+          "id": "dom-sink",
+          "severity": "info",
+          "title": "使用 innerHTML 渲染界面",
+          "detail": "共 19 处；动态文本统一经 escapeHtml 转义，且构建测试包含 XSS 注入用例",
+          "count": 19,
+          "lines": [
+            870,
+            1805,
+            1990,
+            2082,
+            2086,
+            2090,
+            2098,
+            2102,
+            "…"
+          ]
+        },
+        {
+          "id": "dynamic-script-sri",
+          "severity": "info",
+          "title": "动态创建 script 标签（带 SRI 校验）",
+          "detail": "仅用于按 SRI 完整性校验加载 JSZip（备份打包），不加载其它代码",
+          "count": 1,
+          "lines": [
+            1061
+          ]
+        }
+      ],
+      "network": {
+        "domains": [
+          "cdn.jsdelivr.net",
+          "cdn.staticfile.net",
+          "fastly.jsdelivr.net",
+          "github.com",
+          "raw.githubusercontent.com",
+          "unpkg.com"
+        ],
+        "endpoints": [
+          {
+            "url": "https://raw.githubusercontent.com/YOUR_GITHUB_NAME/worldbook-manager/main/dist",
+            "line": 10
+          },
+          {
+            "url": "https://cdn.jsdelivr.net/gh/YOUR_GITHUB_NAME/worldbook-manager@main/dist",
+            "line": 11
+          },
+          {
+            "url": "https://fastly.jsdelivr.net/gh/YOUR_GITHUB_NAME/worldbook-manager@main/dist",
+            "line": 12
+          },
+          {
+            "url": "https://github.com/YOUR_GITHUB_NAME/worldbook-manager",
+            "line": 15
+          },
+          {
+            "url": "https://cdn.staticfile.net/jszip/3.10.1/jszip.min.js",
+            "line": 1100
+          },
+          {
+            "url": "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
+            "line": 1101
+          },
+          {
+            "url": "https://unpkg.com/jszip@3.10.1/dist/jszip.min.js",
+            "line": 1102
+          }
+        ],
+        "fetchCalls": 1
+      },
+      "storage": {
+        "keys": [
+          "wbm_counts_v3",
+          "wbm_prefs_v3",
+          "wbm_skip_update"
+        ]
+      },
+      "policy": {
+        "allowedDomains": [
+          "github.com",
+          "raw.githubusercontent.com",
+          "cdn.jsdelivr.net",
+          "fastly.jsdelivr.net",
+          "cdn.staticfile.net",
+          "unpkg.com"
+        ],
+        "allowedStorageKeys": [
+          "wbm_prefs_v3",
+          "wbm_counts_v3",
+          "wbm_skip_update"
+        ]
+      }
+    },
+    {
+      "scanner": "wbm-security-scan",
+      "scannerVersion": "1.0.0",
+      "generatedAt": "2026-12-19T11:26:17.155Z",
+      "target": {
+        "file": "loader.js",
+        "kind": "loader",
+        "version": "3.2.0",
+        "sha256": "abdcc544b2923c0b1972ac2e9c46bc67529ac38295727d320b02b2614e23a5f0",
+        "bytes": 21353,
+        "lines": 432,
+        "longestLine": 763
+      },
+      "level": "pass",
+      "summary": {
+        "critical": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 0,
+        "info": 1
+      },
+      "checks": [
+        {
+          "id": "obfuscation",
+          "title": "代码无混淆",
+          "status": "pass",
+          "detail": "源码可读，未发现压缩/编码混淆"
+        },
+        {
+          "id": "dynamic-exec",
+          "title": "无动态代码执行",
+          "status": "pass",
+          "detail": "未使用 eval / new Function / document.write"
+        },
+        {
+          "id": "network",
+          "title": "网络访问白名单",
+          "status": "pass",
+          "detail": "cdn.jsdelivr.net、fastly.jsdelivr.net、github.com、raw.githubusercontent.com"
+        },
+        {
+          "id": "upload",
+          "title": "不上传用户数据",
+          "status": "pass",
+          "detail": "仅 GET 请求（更新清单/脚本、CDN 库）"
+        },
+        {
+          "id": "storage",
+          "title": "本地存储仅已知键",
+          "status": "pass",
+          "detail": "wbm_skip_update"
+        },
+        {
+          "id": "xss",
+          "title": "DOM 注入防护",
+          "status": "pass",
+          "detail": "动态文本经 escapeHtml 转义（含 XSS 注入测试）"
+        },
+        {
+          "id": "external",
+          "title": "外部库完整性校验",
+          "status": "info",
+          "detail": "未使用外部库或未校验"
+        },
+        {
+          "id": "secrets",
+          "title": "无敏感凭证",
+          "status": "pass",
+          "detail": "未发现 API Key / Token / 私钥"
+        },
+        {
+          "id": "permissions",
+          "title": "权限说明",
+          "status": "pass",
+          "detail": "访问宿主页面菜单与样式（酒馆助手脚本常规能力）"
+        },
+        {
+          "id": "tests",
+          "title": "自动化测试",
+          "status": "pass",
+          "detail": "构建时通过 6 套测试（含 XSS 注入用例）"
+        }
+      ],
+      "findings": [
+        {
+          "id": "dom-sink",
+          "severity": "info",
+          "title": "使用 innerHTML 渲染界面",
+          "detail": "共 1 处；动态文本统一经 escapeHtml 转义，且构建测试包含 XSS 注入用例",
+          "count": 1,
+          "lines": [
+            178
+          ]
+        }
+      ],
+      "network": {
+        "domains": [
+          "cdn.jsdelivr.net",
+          "fastly.jsdelivr.net",
+          "github.com",
+          "raw.githubusercontent.com"
+        ],
+        "endpoints": [
+          {
+            "url": "https://raw.githubusercontent.com/YOUR_GITHUB_NAME/worldbook-manager/main/dist",
+            "line": 12
+          },
+          {
+            "url": "https://cdn.jsdelivr.net/gh/YOUR_GITHUB_NAME/worldbook-manager@main/dist",
+            "line": 13
+          },
+          {
+            "url": "https://fastly.jsdelivr.net/gh/YOUR_GITHUB_NAME/worldbook-manager@main/dist",
+            "line": 14
+          },
+          {
+            "url": "https://github.com/YOUR_GITHUB_NAME/worldbook-manager",
+            "line": 17
+          }
+        ],
+        "fetchCalls": 1
+      },
+      "storage": {
+        "keys": [
+          "wbm_skip_update"
+        ]
+      },
+      "policy": {
+        "allowedDomains": [
+          "github.com",
+          "raw.githubusercontent.com",
+          "cdn.jsdelivr.net",
+          "fastly.jsdelivr.net",
+          "cdn.staticfile.net",
+          "unpkg.com"
+        ],
+        "allowedStorageKeys": [
+          "wbm_prefs_v3",
+          "wbm_counts_v3",
+          "wbm_skip_update"
+        ]
+      }
+    }
+  ]
+}

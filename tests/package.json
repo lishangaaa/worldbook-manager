@@ -1,0 +1,16 @@
+{
+  "name": "wbm-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "jsdom regression tests for worldbook manager",
+  "scripts": {
+    "test": "node test.cjs ../dist/worldbook-manager.js"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  },
+  "dependencies": {
+    "acorn": "^8.19.2",
+    "jsdom": "^24.1.3"
+  }
+}

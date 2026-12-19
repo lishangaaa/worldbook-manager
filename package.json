@@ -1,0 +1,13 @@
+{
+  "name": "worldbook-manager",
+  "private": true,
+  "version": "3.2.0",
+  "description": "SillyTavern 酒馆助手脚本：世界书批量管理（含云端更新与安全扫描）",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:fast": "node scripts/build.mjs --bundle-only",
+    "test": "npm ci --prefix tests && node scripts/build.mjs --no-test && node tests/test.cjs dist/worldbook-manager.js",
+    "scan": "node scripts/security-scan.mjs dist/worldbook-manager.js --kind main --version 3.2.0 --tests-passed 5 --out-md dist/scan-report.md",
+    "scan:self-test": "node scripts/security-scan.mjs --self-test"
+  }
+}

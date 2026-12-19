@@ -1,0 +1,15 @@
+{
+  "allowedDomains": [
+    "github.com",
+    "raw.githubusercontent.com",
+    "cdn.jsdelivr.net",
+    "fastly.jsdelivr.net",
+    "cdn.staticfile.net",
+    "unpkg.com"
+  ],
+  "allowedStorageKeys": [
+    "wbm_prefs_v3",
+    "wbm_counts_v3",
+    "wbm_skip_update"
+  ]
+}

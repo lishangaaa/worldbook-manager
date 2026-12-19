@@ -1,0 +1,10 @@
+{
+  "owner": "YOUR_GITHUB_NAME",
+  "repo": "worldbook-manager",
+  "branch": "main",
+  "manifest": "manifest.json",
+  "scriptFile": "worldbook-manager.js",
+  "mainScriptId": "917d9829-d026-477e-a962-b77d28ce8bcd",
+  "loaderScriptId": "2e9f7b35-ce0d-4f08-bcd0-32fbf7f28b59",
+  "loaderName": "世界书批量管理（云更新版）"
+}
