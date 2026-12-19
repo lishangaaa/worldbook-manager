@@ -55,7 +55,7 @@
 - 真实 SillyTavern 1.19.1 + 最新 JS-Slash-Runner 实机测试：脚本自动加载、魔法棒入口、弹窗/表单、虚拟滚动、选择、禁用+撤销、分组权重写入后端文件、备份保存、删除确认/绑定提示、Esc 行为、底部面板均正常。
 
 
-## v3.2.0 云端更新 + 安全扫描
+## v3.1.0 云端更新 + 安全扫描（版本号沿用 3.1.0）
 
 **云端更新架构**
 - `cloud.config.json` 保存 owner/repo/branch 与固定脚本 id；`scripts/build.mjs` 生成主脚本时注入 `const CLOUD_CONFIG = { baseUrls, manifest, repoUrl }`，并生成 `dist/loader.js`（模板 `loader/loader.template.js` + 注入同一份配置与 `src/15_sha256.js`）。

@@ -298,7 +298,14 @@ if (!noMirror) {
       fs.writeFileSync(path.join(dir, loaderJsonName), JSON.stringify(loaderJson, null, 2), 'utf8');
       fs.writeFileSync(path.join(dir, '世界书批量管理-更新日志.md'), fs.readFileSync(path.join(DOCS_DIR, 'changelog.md'), 'utf8'), 'utf8');
       fs.writeFileSync(path.join(dir, '世界书批量管理-介绍文案.md'), fs.readFileSync(path.join(DOCS_DIR, 'intro.md'), 'utf8'), 'utf8');
-      console.log(`[mirror] 已同步到 ${dir}`);
+      // 完整本地产物（脚本、加载器、manifest、安全扫描报告等）也落一份到本地 cloud-dist 目录
+      const cloudDir = path.join(dir, 'cloud-dist');
+      fs.mkdirSync(cloudDir, { recursive: true });
+      for (const f of fs.readdirSync(DIST_DIR)) {
+        const fp = path.join(DIST_DIR, f);
+        if (fs.statSync(fp).isFile()) fs.copyFileSync(fp, path.join(cloudDir, f));
+      }
+      console.log(`[mirror] 已同步到 ${dir}（含 cloud-dist/ 完整产物）`);
     } catch (e) {
       console.warn(`[mirror] 跳过 ${dir}：${e.message}`);
     }

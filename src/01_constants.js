@@ -2,7 +2,7 @@
   // 常量
   // ============================================================
 
-  const VERSION = '3.2.0';
+  const VERSION = '3.1.0';
   const UNDO_LIMIT = 8;
   const LS_KEY = 'wbm_prefs_v3';
   const COUNT_CACHE_KEY = 'wbm_counts_v3';

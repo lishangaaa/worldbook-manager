@@ -1,4 +1,4 @@
-// 世界书批量管理 v3.2.0 —— 酒馆助手脚本
+// 世界书批量管理 v3.1.0 —— 酒馆助手脚本
 // 作者：离殇
 // 完全重构版：原生 DOM、虚拟滚动、无 jQuery 依赖、内置云端更新
 // 本文件由 src/ 自动生成，请修改 src/ 后执行 node scripts/build.mjs
@@ -20,7 +20,7 @@
   // 常量
   // ============================================================
 
-  const VERSION = '3.2.0';
+  const VERSION = '3.1.0';
   const UNDO_LIMIT = 8;
   const LS_KEY = 'wbm_prefs_v3';
   const COUNT_CACHE_KEY = 'wbm_counts_v3';
