@@ -5,7 +5,7 @@
   "file": "worldbook-manager.js",
   "sha256": "20d1a4b49c4fcb6e732f701852dea0f4a78b27c5806ba94f25b7483f421e9732",
   "size": 171990,
-  "publishedAt": "2026-12-26T22:15:01.768Z",
+  "publishedAt": "2026-12-26T22:16:16.132Z",
   "repo": "https://github.com/lishangaaa/worldbook-manager",
   "changelog": "- 修复导出备份时正则关键词丢失 `/pattern/flags`（重新导入后退化为普通字面关键词）的问题\n- 修复批量操作后列表滚动位置跳回顶部（「操作后不跳回顶部」无效）的问题\n- 修复关键词替换误改未匹配关键词（多余空格被 trim 并写回）的问题\n- 修复只读关键词操作把缺省字段写进条目、误报「已修改」并产生无效撤销快照的问题\n- 删除世界书时支持自动解除「当前聊天」绑定（酒馆助手提供旧接口时），并更新绑定提示\n- 修复删除世界书后撤销栈残留（重建同名世界书会被旧快照覆盖）的问题\n- 修复后台条目数统计覆盖最新计数或给已删世界书写缓存的竞态\n- JSZip 多 CDN 改为并行加载，最坏等待从约 15 秒降为 5 秒；多文件备份下载失败可逐项处理\n- 修复脚本重载后魔法棒按钮可能残留旧实例监听的问题，并支持 Enter/空格打开\n- 安全加固：严格校验更新清单的版本号与文件名；安全扫描摘要按数值强制转换后再渲染（防止远端清单注入标记）；更新说明限长；条目快照克隆防原型污染",
   "security": {
@@ -80,7 +80,7 @@
       }
     ],
     "sha256": "20d1a4b49c4fcb6e732f701852dea0f4a78b27c5806ba94f25b7483f421e9732",
-    "scannedAt": "2026-12-26T22:15:01.746Z",
+    "scannedAt": "2026-12-26T22:16:16.129Z",
     "scannerVersion": "1.0.0",
     "reportUrl": "https://raw.githubusercontent.com/lishangaaa/worldbook-manager/main/dist/scan-report.json",
     "reportMarkdownUrl": "https://raw.githubusercontent.com/lishangaaa/worldbook-manager/main/dist/scan-report.md"
