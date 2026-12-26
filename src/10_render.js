@@ -57,12 +57,19 @@
     const worker = async () => {
       while (pending.length && S.root === root) {
         const name = pending.shift();
+        let count = null;
         try {
-          countsCache.set(name, countNormalEntries(await WB.get(name)));
+          count = countNormalEntries(await WB.get(name));
         } catch (e) {
-          countsCache.set(name, null);
+          count = null;
         }
         if (S.root !== root) break;
+        // 读取期间该世界书可能已被删除或被打开（打开时 reloadBook 已写入最新计数）
+        if (!S.bookNames.includes(name)) {
+          countsCache.delete(name);
+        } else if (S.currentBook !== name) {
+          countsCache.set(name, count);
+        }
         updateBookCountUI(name);
         saveCountsCache();
         await sleep(0);
@@ -317,8 +324,14 @@
     list.innerHTML = '<div class="wbm-vpad" id="wbm-vpad-top"></div><div id="wbm-rows" role="presentation"></div><div class="wbm-vpad" id="wbm-vpad-bottom"></div>';
     S.metricsDirty = true;
     const targetScroll = o.keepScroll ? Math.max(0, o.scrollTop || 0) : 0;
-    try { list.scrollTop = targetScroll; } catch (e) {}
+    // 先把上下占位块撑起来（内容总高度恢复），再设置 scrollTop；
+    // 否则此处 scrollHeight 仍等于视口高度，scrollTop 会被浏览器钳回 0，保位失效
+    try { list.scrollTop = 0; } catch (e) {}
     renderVirtual(true);
+    if (targetScroll > 0) {
+      try { list.scrollTop = targetScroll; } catch (e) {}
+      renderVirtual(true);
+    }
   }
 
   // 键盘导航：把指定下标条目滚入视口并聚焦

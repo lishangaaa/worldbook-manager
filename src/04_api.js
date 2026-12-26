@@ -117,6 +117,20 @@
       return null;
     },
 
+    // 当前聊天绑定：新 API rebindChatWorldbook 只能改成另一本存在的世界书，
+    // 置空需借助仍被导出的旧接口 setChatLorebook(null)
+    canUnbindChat() {
+      const th = getTavern();
+      return typeof th.setChatLorebook === 'function';
+    },
+
+    async unbindChat() {
+      const th = getTavern();
+      if (typeof th.setChatLorebook !== 'function') return false;
+      await th.setChatLorebook(null);
+      return true;
+    },
+
     async charNames(character) {
       const th = getTavern();
       try {

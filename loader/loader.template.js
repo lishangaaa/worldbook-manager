@@ -153,9 +153,9 @@
     let m;
     try { m = JSON.parse(text); } catch (e) { throw new Error('更新清单格式错误'); }
     if (!m || typeof m !== 'object') throw new Error('更新清单格式错误');
-    if (typeof m.version !== 'string' || !/^\d+(\.\d+){1,3}/.test(m.version)) throw new Error('更新清单缺少版本号');
+    if (typeof m.version !== 'string' || !/^\d+(\.\d+){1,3}$/.test(m.version)) throw new Error('更新清单缺少版本号');
     if (typeof m.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(m.sha256)) throw new Error('更新清单缺少有效的 SHA-256');
-    if (typeof m.file !== 'string' || !/^[A-Za-z0-9._-]+\.js$/.test(m.file)) throw new Error('更新清单文件名非法');
+    if (typeof m.file !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*\.js$/.test(m.file) || m.file.includes('..')) throw new Error('更新清单文件名非法');
     return m;
   }
 
@@ -226,7 +226,18 @@
   function renderNotes(text) {
     const lines = String(text || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
     if (!lines.length) return '<div>本次更新未附带说明。</div>';
-    return lines.map((line) => '<div>· ' + escapeHtml(line.replace(/^[-*]\s*/, '').replace(/^#+\s*/, '')) + '</div>').join('');
+    const shown = lines.slice(0, 80);
+    const html = shown.map((line) => {
+      let s = line.replace(/^[-*]\s*/, '').replace(/^#+\s*/, '');
+      if (s.length > 500) s = s.slice(0, 500) + '…';
+      return '<div>· ' + escapeHtml(s) + '</div>';
+    }).join('');
+    return lines.length > shown.length ? html + '<div>…（其余说明已省略）</div>' : html;
+  }
+
+  function safeCount(v) {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
   }
 
   function buildDialog(manifest) {
@@ -241,7 +252,7 @@
       const detail = c && c.detail ? '：' + escapeHtml(c.detail) : '';
       return `<li class="${ok ? '' : 'is-info'}">${title}${detail}</li>`;
     }).join('');
-    const pills = [['严重', sum.critical || 0], ['高危', sum.high || 0], ['中危', sum.medium || 0], ['低危', sum.low || 0], ['提示', sum.info || 0]]
+    const pills = [['严重', safeCount(sum.critical)], ['高危', safeCount(sum.high)], ['中危', safeCount(sum.medium)], ['低危', safeCount(sum.low)], ['提示', safeCount(sum.info)]]
       .map(([k, v]) => `<span class="wbm-sec-pill${v === 0 && k !== '提示' ? ' is-ok' : ''}">${k} ${v}</span>`).join('');
     const reportUrl = typeof sec.reportUrl === 'string' && /^https?:\/\//i.test(sec.reportUrl) ? sec.reportUrl : '';
     const repoUrl = typeof manifest.repo === 'string' && /^https?:\/\//i.test(manifest.repo) ? manifest.repo : (CLOUD.repoUrl || '');

@@ -365,6 +365,74 @@ function fire(el, type, init) {
     assert(toasts.some((t) => t.type === 'success' && t.msg.includes('已回退到 v0.0.1')), 'downgrade success toast');
   }
 
+  console.log('G) malicious manifest: injection / validation hardening');
+  {
+    const crypto = require('crypto');
+    const sha = (t) => crypto.createHash('sha256').update(t, 'utf8').digest('hex');
+    const okCode = '// safe new script v9.9.9\n';
+    const baseManifest = () => ({
+      version: '9.9.9',
+      file: 'worldbook-manager.js',
+      sha256: sha(okCode),
+      repo: 'https://github.com/demo/repo',
+      changelog: '- 说明',
+      security: { level: 'pass', summary: { critical: 0, high: 0, medium: 0, low: 0, info: 1 }, checks: [{ id: 'ok', title: 'ok', status: 'pass', detail: 'ok' }] },
+    });
+    let manifestObj = baseManifest();
+    window.fetch = async (url) => {
+      const file = new URL(String(url)).pathname.split('/').pop();
+      if (file === 'manifest.json') return { ok: true, status: 200, text: async () => JSON.stringify(manifestObj) };
+      if (file === 'worldbook-manager.js') return { ok: true, status: 200, text: async () => okCode };
+      return { ok: false, status: 404, text: async () => '' };
+    };
+    window.getScriptId = () => 'wbm-id';
+    window.getScriptTrees = () => [{ type: 'script', id: 'wbm-id', content: '// current' }];
+
+    const evil = baseManifest();
+    evil.version = '9.9.9';
+    evil.repo = 'https://github.com/demo/repo"><img src=x onerror="window.__xss=1">';
+    evil.changelog = '- <img src=x onerror="window.__xss=2"> 说明';
+    evil.security.summary = {
+      critical: '<img src=x onerror="window.__xss=3">',
+      high: '"><script>window.__xss=4</script>',
+      medium: { toString: () => '<img src=x onerror="window.__xss=5">' },
+      low: 0,
+      info: 0,
+    };
+    evil.security.checks = [{ id: 'x', title: '<img src=x onerror="window.__xss=6">', status: 'pass', detail: '<img src=x onerror="window.__xss=7">' }];
+    evil.security.reportUrl = 'https://github.com/demo/repo/report"><img src=x onerror="window.__xss=8">';
+    manifestObj = evil;
+
+    app.querySelector('.wbm-ver').click();
+    await waitFor(() => activePopup() && activePopup().dlg.querySelector('.wbm-update-dialog'));
+    const pop = activePopup();
+    await pop.ready;
+    assert(!pop.dlg.querySelector('img'), 'no <img> injected from manifest fields');
+    assert(!pop.dlg.querySelector('script'), 'no <script> injected from manifest fields');
+    assert(!window.__xss, 'no xss handler executed');
+    const pillsText = pop.dlg.querySelector('.wbm-sec-grid').textContent;
+    assert(pillsText.includes('严重 0') && pillsText.includes('高危 0'), 'non-numeric summary coerced to 0: ' + pillsText);
+    for (const a of pop.dlg.querySelectorAll('a')) {
+      assert(/^https:\/\//.test(a.getAttribute('href') || ''), 'link href stays https: ' + a.getAttribute('href'));
+    }
+    pop.complete(POPUP_RESULT.CANCELLED);
+    await sleep(30);
+
+    for (const [label, patch] of [
+      ['trailing-html version', { version: '9.9.9<img src=x onerror="window.__xss=9">' }],
+      ['traversal file', { file: '../evil.js' }],
+    ]) {
+      manifestObj = Object.assign(baseManifest(), patch);
+      const before = toasts.length;
+      app.querySelector('.wbm-ver').click();
+      await waitFor(() => toasts.length > before, 1200);
+      const opened = activePopup() && activePopup().dlg && activePopup().dlg.querySelector('.wbm-update-dialog');
+      assert(!opened, label + ' rejected (no update dialog)');
+      assert(!window.__xss, label + ' no xss');
+      await sleep(20);
+    }
+  }
+
   console.log('\n=== FAILURES:', failures, '===');
   console.log('toasts tail:', toasts.slice(-6));
   process.exit(failures ? 1 : 0);

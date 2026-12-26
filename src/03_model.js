@@ -104,14 +104,38 @@
     if (!s.keys_secondary.logic) s.keys_secondary.logic = 'and_any';
     return s;
   }
+  // 只读获取，不修改 raw：否则批量操作开始前对比 fingerprint 时，
+  // ensureStrategy 补出的默认字段会被误判为「有修改」并写入无效的撤销快照
   function keywordArray(raw, which) {
-    const s = ensureStrategy(raw);
-    return which === 'secondary' ? s.keys_secondary.keys : s.keys;
+    const s = raw && raw.strategy && typeof raw.strategy === 'object' ? raw.strategy : null;
+    if (!s) return [];
+    if (which === 'secondary') {
+      return s.keys_secondary && Array.isArray(s.keys_secondary.keys) ? s.keys_secondary.keys : [];
+    }
+    return Array.isArray(s.keys) ? s.keys : [];
   }
   function setKeywordArray(raw, which, arr) {
     const s = ensureStrategy(raw);
     if (which === 'secondary') s.keys_secondary.keys = arr;
     else s.keys = arr;
+  }
+  // 对关键词数组做正则替换：未匹配的关键词保持原样（不 trim、不重建），
+  // 仅把真正发生替换的项写回；去重/删除空项也算变更。
+  function transformKeywordTexts(arr, regex, safeRepl) {
+    let changed = false;
+    const next = [];
+    const seen = new Set();
+    for (const item of asArray(arr)) {
+      const oldText = keywordText(item);
+      const replaced = replaceWithRegex(oldText, regex, safeRepl);
+      const newText = replaced === oldText ? oldText : replaced.trim();
+      if (newText !== oldText) changed = true;
+      if (!newText) { changed = true; continue; }
+      if (seen.has(newText)) { changed = true; continue; }
+      seen.add(newText);
+      next.push(newText === oldText ? item : rebuildKeywordValue(item, newText));
+    }
+    return { changed, next };
   }
 
   // 导出为可直接导入 SillyTavern 的世界书 JSON（纯函数，不修改原始条目，忽略绑定数据条目）
@@ -144,8 +168,8 @@
 
       result.entries[String(raw.uid)] = {
         uid: raw.uid,
-        key: keywordTexts(s.keys),
-        keysecondary: keywordTexts(s.keys_secondary && s.keys_secondary.keys),
+        key: keywordStTexts(s.keys),
+        keysecondary: keywordStTexts(s.keys_secondary && s.keys_secondary.keys),
         comment: raw.name || '',
         content: raw.content || '',
         constant: type === 'constant',

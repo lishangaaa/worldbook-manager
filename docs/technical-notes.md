@@ -70,3 +70,12 @@
 - `scripts/build.mjs` 把主脚本扫描结果写入 `manifest.json.security`（level/summary/checks/reportUrl/reportMarkdownUrl/sha256/scannedAt），更新公告直接展示。
 - CI：`.github/workflows/build.yml` 在 push main 时 `npm ci --prefix tests` → `node scripts/build.mjs`（含测试与扫描）→ 写 Step Summary → 提交 `dist/`（`[skip ci]`）→ 上传 artifact。
 - 测试：`tests/test5.cjs` 覆盖主脚本自动检查/确认更新/拒绝/哈希篡改/镜像回退/已最新，以及加载器确认/拒绝/哈希失败/网络失败重试；本地真实 ST 1.19.1 已实测加载器安装 → 主脚本自动更新 → 拒绝跳过 → 确认更新全流程（本地 mock 云端 8124/8125）。
+
+## v3.1.1（代码审查 + 安全审计）
+
+- **数据完整性**：`exportWorldbookFile` 的正则关键词改用 `keywordStTexts()` 按 `/pattern/flags` 导出；`transformKeywordTexts()` 只对真正替换的关键词 trim/重建；`keywordArray()` 改为纯只读，避免 `ensureStrategy` 在只读路径注入默认字段。
+- **虚拟滚动**：`renderEntryList()` 先 `renderVirtual(true)` 建立占位高度，再设置 `scrollTop` 并重渲染，修复保位滚动被浏览器钳回 0。
+- **绑定解绑**：`WB.canUnbindChat()/unbindChat()` 通过仍导出的 `setChatLorebook(null)` 清理当前聊天绑定；`cleanupBindings()` 与删除弹窗同步纳入「当前聊天」。
+- **其他**：删除世界书时清理 `undoStacks`；JSZip 三 CDN 并行加载（总超时 ≤5s）；多文件备份逐文件处理失败；`loadCountsInBackground` 防竞态；魔法棒入口以 `magicBtnEl` 标识实例并支持键盘激活；`cloneDeep` 使用 `defineProperty` 防原型污染。
+- **云端更新安全加固**：清单 `version` 改为完整锚定 `/^\d+(\.\d+){1,3}$/`，文件名拒绝 `..` 且必须以字母数字开头；更新弹窗中安全扫描摘要计数经 `safeCount()` 强制为数字后再拼入 HTML；更新说明最多渲染 80 行、每行 500 字。
+

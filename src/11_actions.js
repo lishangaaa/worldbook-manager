@@ -201,19 +201,8 @@
       const safeRepl = useRegex ? replStr : replStr.replace(/\$/g, '$$$$');
       const res = await runBatch('替换关键词', uids, (raw) => {
         const arr = keywordArray(raw, target);
-        let changed = false;
-        const next = [];
-        const seen = new Set();
-        for (const k of arr) {
-          const oldText = keywordText(k);
-          const newText = replaceWithRegex(oldText, regex, safeRepl).trim();
-          if (newText !== oldText) changed = true;
-          if (!newText) continue;
-          if (seen.has(newText)) { changed = true; continue; }
-          seen.add(newText);
-          next.push(newText === oldText ? k : rebuildKeywordValue(k, newText));
-        }
-        if (changed) setKeywordArray(raw, target, next);
+        const t = transformKeywordTexts(arr, regex, safeRepl);
+        if (t.changed) setKeywordArray(raw, target, t.next);
       }, { quiet: true });
       if (res && res.changed) setMsg(`已修改 ${res.changed} 个条目`, 'is-ok');
       else if (res) setMsg('没有匹配的关键词', 'is-warn');
@@ -367,19 +356,8 @@
       } else {
         const which = field === 'key' ? 'primary' : 'secondary';
         const arr = keywordArray(raw, which);
-        let changed = false;
-        const next = [];
-        const seen = new Set();
-        for (const k of arr) {
-          const oldText = keywordText(k);
-          const newText = replaceWithRegex(oldText, regex, safeRepl).trim();
-          if (newText !== oldText) changed = true;
-          if (!newText) continue;
-          if (seen.has(newText)) { changed = true; continue; }
-          seen.add(newText);
-          next.push(newText === oldText ? k : rebuildKeywordValue(k, newText));
-        }
-        if (changed) setKeywordArray(raw, which, next);
+        const t = transformKeywordTexts(arr, regex, safeRepl);
+        if (t.changed) setKeywordArray(raw, which, t.next);
       }
     }, { quiet: true });
     if (res) setResult(res.changed ? `已修改 ${res.changed} 个条目` : '没有需要修改的内容', res.changed ? 'is-ok' : 'is-warn');
@@ -662,19 +640,25 @@
       bindings = new Map();
     }
     S.bindings = bindings;
-    const chatDangling = names.filter((n) => {
+    const chatAffectedNames = names.filter((n) => {
       const b = bindings.get(n);
       return b && b.chat;
     });
+    const chatUnbindable = chatAffectedNames.length > 0 && WB.canUnbindChat();
+    const chatDangling = chatUnbindable ? [] : chatAffectedNames;
     const hasGlobal = names.some((n) => {
       const b = bindings.get(n);
       return b && b.global;
     });
     const currentCharAffected = await currentCharBindingAffected(names);
-    const hasUnbindable = hasGlobal || currentCharAffected;
-    const unbindDesc = hasGlobal && currentCharAffected
-      ? '自动从全局启用与当前角色卡中移除这些世界书'
-      : (hasGlobal ? '自动从全局启用中移除这些世界书' : '自动从当前角色卡中移除这些世界书');
+    const hasUnbindable = hasGlobal || currentCharAffected || chatUnbindable;
+    const unbindParts = [];
+    if (hasGlobal) unbindParts.push('全局启用');
+    if (currentCharAffected) unbindParts.push('当前角色卡');
+    if (chatUnbindable) unbindParts.push('当前聊天');
+    const unbindDesc = unbindParts.length
+      ? '自动从' + unbindParts.join('、') + '中移除这些世界书'
+      : '';
     let unbind = hasUnbindable;
     const ok = await askDeleteFlow({
       title: `删除 ${names.length} 本世界书`,
@@ -722,7 +706,10 @@
     const deletedSet = new Set(deletedNames);
     S.bookNames = S.bookNames.filter((n) => !deletedSet.has(n));
     for (const n of Array.from(S.bookSelected)) if (deletedSet.has(n)) S.bookSelected.delete(n);
-    deletedNames.forEach((n) => countsCache.delete(n));
+    deletedNames.forEach((n) => {
+      countsCache.delete(n);
+      undoStacks.delete(n);
+    });
     saveCountsCache();
 
     if (deletedSet.has(S.currentBook)) {

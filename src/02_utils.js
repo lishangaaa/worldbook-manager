@@ -96,13 +96,14 @@
     return null;
   }
   function getSTContext() {
+    const st = getST();
     try {
-      const st = getST();
-      const ctx = (typeof st.getContext === 'function' ? st.getContext() : st) || st;
-      return ctx || {};
-    } catch (e) {
-      return {};
-    }
+      if (st && typeof st.getContext === 'function') {
+        const ctx = st.getContext();
+        if (ctx && typeof ctx === 'object') return ctx;
+      }
+    } catch (e) { /* 回退到 st 自身 */ }
+    return st && typeof st === 'object' ? st : {};
   }
   function numOr(v, fallback) {
     const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN);
@@ -118,6 +119,17 @@
   }
   function keywordTexts(list) {
     return asArray(list).map(keywordText).filter(Boolean);
+  }
+  // 导出到 ST JSON 时使用 ST 原生格式：正则关键词写回 "/pattern/flags"，
+  // 否则重新导入后会被当成普通字面关键词（flags 与正则语义全部丢失）。
+  function keywordStText(v) {
+    if (isRegExpLike(v)) {
+      try { return new RegExp(v.source, v.flags || '').toString(); } catch (e) { return String(v.source || ''); }
+    }
+    return String(v == null ? '' : v);
+  }
+  function keywordStTexts(list) {
+    return asArray(list).map(keywordStText).filter(Boolean);
   }
   function rebuildKeywordValue(original, text) {
     if (typeof original === 'string') return text;
@@ -154,7 +166,16 @@
     if (v && typeof v === 'object') {
       if (isRegExpLike(v)) return new RegExp(v.source, v.flags || '');
       const out = {};
-      for (const k of Object.keys(v)) out[k] = cloneDeep(v[k]);
+      for (const k of Object.keys(v)) {
+        // 用 defineProperty 写自有属性：遇到 "__proto__" 这类键时不会走原型 setter，
+        // 避免导入/快照条目被污染原型
+        Object.defineProperty(out, k, {
+          value: cloneDeep(v[k]),
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      }
       return out;
     }
     return v;

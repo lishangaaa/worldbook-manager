@@ -1,4 +1,4 @@
-// 世界书批量管理 v3.1.0 —— 酒馆助手脚本
+// 世界书批量管理 v3.1.1 —— 酒馆助手脚本
 // 作者：离殇
 // 完全重构版：原生 DOM、虚拟滚动、无 jQuery 依赖、内置云端更新
 // 本文件由 src/ 自动生成，请修改 src/ 后执行 node scripts/build.mjs
@@ -20,7 +20,7 @@
   // 常量
   // ============================================================
 
-  const VERSION = '3.1.0';
+  const VERSION = '3.1.1';
   const UNDO_LIMIT = 8;
   const LS_KEY = 'wbm_prefs_v3';
   const COUNT_CACHE_KEY = 'wbm_counts_v3';
@@ -164,13 +164,14 @@
     return null;
   }
   function getSTContext() {
+    const st = getST();
     try {
-      const st = getST();
-      const ctx = (typeof st.getContext === 'function' ? st.getContext() : st) || st;
-      return ctx || {};
-    } catch (e) {
-      return {};
-    }
+      if (st && typeof st.getContext === 'function') {
+        const ctx = st.getContext();
+        if (ctx && typeof ctx === 'object') return ctx;
+      }
+    } catch (e) { /* 回退到 st 自身 */ }
+    return st && typeof st === 'object' ? st : {};
   }
   function numOr(v, fallback) {
     const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN);
@@ -186,6 +187,17 @@
   }
   function keywordTexts(list) {
     return asArray(list).map(keywordText).filter(Boolean);
+  }
+  // 导出到 ST JSON 时使用 ST 原生格式：正则关键词写回 "/pattern/flags"，
+  // 否则重新导入后会被当成普通字面关键词（flags 与正则语义全部丢失）。
+  function keywordStText(v) {
+    if (isRegExpLike(v)) {
+      try { return new RegExp(v.source, v.flags || '').toString(); } catch (e) { return String(v.source || ''); }
+    }
+    return String(v == null ? '' : v);
+  }
+  function keywordStTexts(list) {
+    return asArray(list).map(keywordStText).filter(Boolean);
   }
   function rebuildKeywordValue(original, text) {
     if (typeof original === 'string') return text;
@@ -222,7 +234,16 @@
     if (v && typeof v === 'object') {
       if (isRegExpLike(v)) return new RegExp(v.source, v.flags || '');
       const out = {};
-      for (const k of Object.keys(v)) out[k] = cloneDeep(v[k]);
+      for (const k of Object.keys(v)) {
+        // 用 defineProperty 写自有属性：遇到 "__proto__" 这类键时不会走原型 setter，
+        // 避免导入/快照条目被污染原型
+        Object.defineProperty(out, k, {
+          value: cloneDeep(v[k]),
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
+      }
       return out;
     }
     return v;
@@ -356,14 +377,38 @@
     if (!s.keys_secondary.logic) s.keys_secondary.logic = 'and_any';
     return s;
   }
+  // 只读获取，不修改 raw：否则批量操作开始前对比 fingerprint 时，
+  // ensureStrategy 补出的默认字段会被误判为「有修改」并写入无效的撤销快照
   function keywordArray(raw, which) {
-    const s = ensureStrategy(raw);
-    return which === 'secondary' ? s.keys_secondary.keys : s.keys;
+    const s = raw && raw.strategy && typeof raw.strategy === 'object' ? raw.strategy : null;
+    if (!s) return [];
+    if (which === 'secondary') {
+      return s.keys_secondary && Array.isArray(s.keys_secondary.keys) ? s.keys_secondary.keys : [];
+    }
+    return Array.isArray(s.keys) ? s.keys : [];
   }
   function setKeywordArray(raw, which, arr) {
     const s = ensureStrategy(raw);
     if (which === 'secondary') s.keys_secondary.keys = arr;
     else s.keys = arr;
+  }
+  // 对关键词数组做正则替换：未匹配的关键词保持原样（不 trim、不重建），
+  // 仅把真正发生替换的项写回；去重/删除空项也算变更。
+  function transformKeywordTexts(arr, regex, safeRepl) {
+    let changed = false;
+    const next = [];
+    const seen = new Set();
+    for (const item of asArray(arr)) {
+      const oldText = keywordText(item);
+      const replaced = replaceWithRegex(oldText, regex, safeRepl);
+      const newText = replaced === oldText ? oldText : replaced.trim();
+      if (newText !== oldText) changed = true;
+      if (!newText) { changed = true; continue; }
+      if (seen.has(newText)) { changed = true; continue; }
+      seen.add(newText);
+      next.push(newText === oldText ? item : rebuildKeywordValue(item, newText));
+    }
+    return { changed, next };
   }
 
   // 导出为可直接导入 SillyTavern 的世界书 JSON（纯函数，不修改原始条目，忽略绑定数据条目）
@@ -396,8 +441,8 @@
 
       result.entries[String(raw.uid)] = {
         uid: raw.uid,
-        key: keywordTexts(s.keys),
-        keysecondary: keywordTexts(s.keys_secondary && s.keys_secondary.keys),
+        key: keywordStTexts(s.keys),
+        keysecondary: keywordStTexts(s.keys_secondary && s.keys_secondary.keys),
         comment: raw.name || '',
         content: raw.content || '',
         constant: type === 'constant',
@@ -569,6 +614,20 @@
         if (typeof th.getChatLorebook === 'function') return th.getChatLorebook() || null;
       } catch (e) { /* ignore */ }
       return null;
+    },
+
+    // 当前聊天绑定：新 API rebindChatWorldbook 只能改成另一本存在的世界书，
+    // 置空需借助仍被导出的旧接口 setChatLorebook(null)
+    canUnbindChat() {
+      const th = getTavern();
+      return typeof th.setChatLorebook === 'function';
+    },
+
+    async unbindChat() {
+      const th = getTavern();
+      if (typeof th.setChatLorebook !== 'function') return false;
+      await th.setChatLorebook(null);
+      return true;
     },
 
     async charNames(character) {
@@ -963,20 +1022,31 @@
     const hw = getHostWindow();
     const mobile = isMobileDevice(hw);
     const ios = isIOSDevice(hw);
-    const fname = (filename || backup.filename || 'backup').trim();
+    const fname = (filename || backup.filename || 'backup').trim() || 'backup';
 
     if (backup.kind === 'multi') {
-      for (let i = 0; i < backup.files.length; i++) {
-        const f = backup.files[i];
+      let allOk = true;
+      const files = asArray(backup.files);
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        if (!f) continue;
+        let ok = false;
         try {
           downloadBlobInHost(makeBlob(f.text, 'application/json'), f.filename);
+          ok = true;
         } catch (e) {
           console.warn('[WBM] 多文件下载失败，尝试 iframe 下载', e);
-          triggerAnchorDownload(makeBlob(f.text, 'application/json'), f.filename, document, window);
+          try {
+            triggerAnchorDownload(makeBlob(f.text, 'application/json'), f.filename, document, window);
+            ok = true;
+          } catch (e2) {
+            console.warn('[WBM] iframe 内下载失败', e2);
+          }
         }
+        if (!ok) allOk = false;
         await sleep(350);
       }
-      return true;
+      return allOk;
     }
 
     const isZip = backup.kind === 'zip';
@@ -1102,19 +1172,34 @@
       'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
       'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js',
     ];
-    jsZipPromise = (async () => {
-      for (const src of cdns) {
-        try {
-          await loadSingleScript(doc, src, 5000, JSZIP_SRI);
-          if (hw.JSZip) return hw.JSZip;
-          if (window.JSZip) return window.JSZip;
-        } catch (e) {
-          console.warn('[WBM] JSZip 源加载失败:', src, e.message);
-        }
-      }
-      jsZipPromise = null;
-      throw new Error('JSZip 加载失败（网络不可用）');
-    })();
+    // 并行尝试所有 CDN：任一成功即用；全部失败/超时才降级（总耗时 ≤ 5s，而不是逐源累计 15s）
+    jsZipPromise = new Promise((resolve, reject) => {
+      let pending = cdns.length;
+      let settled = false;
+      const finish = (err) => {
+        if (settled) return;
+        pending--;
+        if (pending > 0) return;
+        settled = true;
+        jsZipPromise = null;
+        reject(err || new Error('JSZip 加载失败（网络不可用）'));
+      };
+      cdns.forEach((src) => {
+        loadSingleScript(doc, src, 5000, JSZIP_SRI).then(() => {
+          if (settled) return;
+          const lib = hw.JSZip || window.JSZip;
+          if (lib) {
+            settled = true;
+            resolve(lib);
+            return;
+          }
+          finish(new Error('JSZip 加载后未就绪'));
+        }).catch((e) => {
+          console.warn('[WBM] JSZip 源加载失败:', src, e && e.message ? e.message : e);
+          finish(e);
+        });
+      });
+    });
     return jsZipPromise;
   }
 
@@ -1195,6 +1280,7 @@
   async function prepareBooksBackup(names) {
     const ts = timestamp();
     const files = [];
+    const usedNames = new Set();
     for (const name of names) {
       let entries;
       try {
@@ -1202,8 +1288,15 @@
       } catch (e) {
         throw new Error(`读取世界书「${name}」失败：${e && e.message ? e.message : e}`);
       }
+      const base = sanitizeFilename(name);
+      let fileName = base + '.json';
+      let seq = 2;
+      while (usedNames.has(fileName.toLowerCase())) {
+        fileName = base + '_' + (seq++) + '.json';
+      }
+      usedNames.add(fileName.toLowerCase());
       files.push({
-        name: sanitizeFilename(name) + '.json',
+        name: fileName,
         text: JSON.stringify(exportWorldbookFile(entries), null, 2),
       });
     }
@@ -1230,7 +1323,7 @@
     }
   }
 
-  // 解除全局启用 + 当前角色卡的绑定（其他角色卡酒馆助手暂不支持修改）
+  // 解除全局启用 + 当前角色卡 + 当前聊天的绑定（其他角色卡酒馆助手暂不支持修改）
   async function cleanupBindings(deletedNames) {
     const set = new Set(deletedNames);
     let cleaned = 0;
@@ -1259,6 +1352,15 @@
       }
     } catch (e) {
       console.warn('[WBM] 解除当前角色卡绑定失败', e);
+    }
+
+    try {
+      const chatBook = WB.chatName();
+      if (chatBook && set.has(chatBook) && WB.canUnbindChat()) {
+        if (await WB.unbindChat()) cleaned++;
+      }
+    } catch (e) {
+      console.warn('[WBM] 解除当前聊天绑定失败', e);
     }
     return cleaned;
   }
@@ -1313,7 +1415,7 @@
     }
     const notes = [];
     if (hasOtherChars) notes.push('其他角色卡的绑定暂不支持自动解除，删除后请到对应角色卡中手动移除。');
-    if (chatDangling.length) notes.push('当前聊天绑定无法自动解除，删除后请在聊天设置中切换世界书。');
+    if (chatDangling.length) notes.push('当前版本酒馆助手不支持自动解除当前聊天绑定，删除后请在聊天设置中切换世界书。');
     return `<div class="wbm-info-box">
       <div class="wbm-info-title">${ICONS.alert}<span>这些世界书仍被引用</span></div>
       <ul class="wbm-info-list">${rows.join('')}</ul>
@@ -1846,12 +1948,19 @@
     const worker = async () => {
       while (pending.length && S.root === root) {
         const name = pending.shift();
+        let count = null;
         try {
-          countsCache.set(name, countNormalEntries(await WB.get(name)));
+          count = countNormalEntries(await WB.get(name));
         } catch (e) {
-          countsCache.set(name, null);
+          count = null;
         }
         if (S.root !== root) break;
+        // 读取期间该世界书可能已被删除或被打开（打开时 reloadBook 已写入最新计数）
+        if (!S.bookNames.includes(name)) {
+          countsCache.delete(name);
+        } else if (S.currentBook !== name) {
+          countsCache.set(name, count);
+        }
         updateBookCountUI(name);
         saveCountsCache();
         await sleep(0);
@@ -2106,8 +2215,14 @@
     list.innerHTML = '<div class="wbm-vpad" id="wbm-vpad-top"></div><div id="wbm-rows" role="presentation"></div><div class="wbm-vpad" id="wbm-vpad-bottom"></div>';
     S.metricsDirty = true;
     const targetScroll = o.keepScroll ? Math.max(0, o.scrollTop || 0) : 0;
-    try { list.scrollTop = targetScroll; } catch (e) {}
+    // 先把上下占位块撑起来（内容总高度恢复），再设置 scrollTop；
+    // 否则此处 scrollHeight 仍等于视口高度，scrollTop 会被浏览器钳回 0，保位失效
+    try { list.scrollTop = 0; } catch (e) {}
     renderVirtual(true);
+    if (targetScroll > 0) {
+      try { list.scrollTop = targetScroll; } catch (e) {}
+      renderVirtual(true);
+    }
   }
 
   // 键盘导航：把指定下标条目滚入视口并聚焦
@@ -2694,19 +2809,8 @@
       const safeRepl = useRegex ? replStr : replStr.replace(/\$/g, '$$$$');
       const res = await runBatch('替换关键词', uids, (raw) => {
         const arr = keywordArray(raw, target);
-        let changed = false;
-        const next = [];
-        const seen = new Set();
-        for (const k of arr) {
-          const oldText = keywordText(k);
-          const newText = replaceWithRegex(oldText, regex, safeRepl).trim();
-          if (newText !== oldText) changed = true;
-          if (!newText) continue;
-          if (seen.has(newText)) { changed = true; continue; }
-          seen.add(newText);
-          next.push(newText === oldText ? k : rebuildKeywordValue(k, newText));
-        }
-        if (changed) setKeywordArray(raw, target, next);
+        const t = transformKeywordTexts(arr, regex, safeRepl);
+        if (t.changed) setKeywordArray(raw, target, t.next);
       }, { quiet: true });
       if (res && res.changed) setMsg(`已修改 ${res.changed} 个条目`, 'is-ok');
       else if (res) setMsg('没有匹配的关键词', 'is-warn');
@@ -2860,19 +2964,8 @@
       } else {
         const which = field === 'key' ? 'primary' : 'secondary';
         const arr = keywordArray(raw, which);
-        let changed = false;
-        const next = [];
-        const seen = new Set();
-        for (const k of arr) {
-          const oldText = keywordText(k);
-          const newText = replaceWithRegex(oldText, regex, safeRepl).trim();
-          if (newText !== oldText) changed = true;
-          if (!newText) continue;
-          if (seen.has(newText)) { changed = true; continue; }
-          seen.add(newText);
-          next.push(newText === oldText ? k : rebuildKeywordValue(k, newText));
-        }
-        if (changed) setKeywordArray(raw, which, next);
+        const t = transformKeywordTexts(arr, regex, safeRepl);
+        if (t.changed) setKeywordArray(raw, which, t.next);
       }
     }, { quiet: true });
     if (res) setResult(res.changed ? `已修改 ${res.changed} 个条目` : '没有需要修改的内容', res.changed ? 'is-ok' : 'is-warn');
@@ -3155,19 +3248,25 @@
       bindings = new Map();
     }
     S.bindings = bindings;
-    const chatDangling = names.filter((n) => {
+    const chatAffectedNames = names.filter((n) => {
       const b = bindings.get(n);
       return b && b.chat;
     });
+    const chatUnbindable = chatAffectedNames.length > 0 && WB.canUnbindChat();
+    const chatDangling = chatUnbindable ? [] : chatAffectedNames;
     const hasGlobal = names.some((n) => {
       const b = bindings.get(n);
       return b && b.global;
     });
     const currentCharAffected = await currentCharBindingAffected(names);
-    const hasUnbindable = hasGlobal || currentCharAffected;
-    const unbindDesc = hasGlobal && currentCharAffected
-      ? '自动从全局启用与当前角色卡中移除这些世界书'
-      : (hasGlobal ? '自动从全局启用中移除这些世界书' : '自动从当前角色卡中移除这些世界书');
+    const hasUnbindable = hasGlobal || currentCharAffected || chatUnbindable;
+    const unbindParts = [];
+    if (hasGlobal) unbindParts.push('全局启用');
+    if (currentCharAffected) unbindParts.push('当前角色卡');
+    if (chatUnbindable) unbindParts.push('当前聊天');
+    const unbindDesc = unbindParts.length
+      ? '自动从' + unbindParts.join('、') + '中移除这些世界书'
+      : '';
     let unbind = hasUnbindable;
     const ok = await askDeleteFlow({
       title: `删除 ${names.length} 本世界书`,
@@ -3215,7 +3314,10 @@
     const deletedSet = new Set(deletedNames);
     S.bookNames = S.bookNames.filter((n) => !deletedSet.has(n));
     for (const n of Array.from(S.bookSelected)) if (deletedSet.has(n)) S.bookSelected.delete(n);
-    deletedNames.forEach((n) => countsCache.delete(n));
+    deletedNames.forEach((n) => {
+      countsCache.delete(n);
+      undoStacks.delete(n);
+    });
     saveCountsCache();
 
     if (deletedSet.has(S.currentBook)) {
@@ -3603,6 +3705,7 @@
 
   let magicReadyNotified = false;
   let magicTimer = null;
+  let magicBtnEl = null;
 
   function initMagicMenu() {
     try {
@@ -3613,24 +3716,36 @@
         const legacy = doc.getElementById(LEGACY_BTN_ID);
         if (legacy) legacy.remove();
       } catch (e) {}
-      if (doc.getElementById(BTN_ID)) return true;
+      const existing = doc.getElementById(BTN_ID);
+      if (existing) {
+        // 本实例创建的按钮仍然有效；否则是旧脚本实例残留（其事件回调可能已失效），替换掉
+        if (magicBtnEl === existing) return true;
+        try { existing.remove(); } catch (e) {}
+      }
       const btn = doc.createElement('div');
       btn.id = BTN_ID;
       btn.className = 'list-group-item flex-container flexGap5 interactable';
       btn.title = '打开世界书批量管理';
       btn.tabIndex = 0;
       btn.innerHTML = '<i class="fa-solid fa-book-open"></i><span>世界书管理</span>';
-      btn.addEventListener('click', async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
+      const onActivate = async (e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
         try {
           await openManager();
         } catch (err) {
           console.error('[WBM] 打开管理器失败', err);
           notify('error', '打开失败：' + (err && err.message ? err.message : err));
         }
+      };
+      btn.addEventListener('click', onActivate);
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') onActivate(e);
       });
       menu.appendChild(btn);
+      magicBtnEl = btn;
       if (!magicReadyNotified) {
         magicReadyNotified = true;
         notify('success', '世界书管理 v' + VERSION + ' 已就绪');
@@ -3661,9 +3776,8 @@
       const cleanup = () => {
         try {
           if (magicTimer) { clearInterval(magicTimer); magicTimer = null; }
-          const doc = getHostDocument();
-          const el = doc.getElementById(BTN_ID);
-          if (el) el.remove();
+          if (magicBtnEl && magicBtnEl.parentNode) magicBtnEl.remove();
+          magicBtnEl = null;
         } catch (e) {}
       };
       window.addEventListener('pagehide', cleanup);
@@ -3759,9 +3873,9 @@
     let m;
     try { m = JSON.parse(text); } catch (e) { throw new Error('更新清单格式错误'); }
     if (!m || typeof m !== 'object') throw new Error('更新清单格式错误');
-    if (typeof m.version !== 'string' || !/^\d+(\.\d+){1,3}/.test(m.version)) throw new Error('更新清单缺少版本号');
+    if (typeof m.version !== 'string' || !/^\d+(\.\d+){1,3}$/.test(m.version)) throw new Error('更新清单缺少版本号');
     if (typeof m.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(m.sha256)) throw new Error('更新清单缺少有效的 SHA-256');
-    if (typeof m.file !== 'string' || !/^[A-Za-z0-9._-]+\.js$/.test(m.file)) throw new Error('更新清单文件名非法');
+    if (typeof m.file !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]*\.js$/.test(m.file) || m.file.includes('..')) throw new Error('更新清单文件名非法');
     return m;
   }
 
@@ -3845,10 +3959,18 @@
   function renderUpdateNotes(text) {
     const lines = String(text || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
     if (!lines.length) return '<div>本次更新未附带说明。</div>';
-    return lines.map((line) => {
-      const s = line.replace(/^[-*]\s*/, '').replace(/^#+\s*/, '');
+    const shown = lines.slice(0, 80);
+    const html = shown.map((line) => {
+      let s = line.replace(/^[-*]\s*/, '').replace(/^#+\s*/, '');
+      if (s.length > 500) s = s.slice(0, 500) + '…';
       return '<div>· ' + escapeHtml(s) + '</div>';
     }).join('');
+    return lines.length > shown.length ? html + '<div>…（其余说明已省略）</div>' : html;
+  }
+
+  function safeCount(v) {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
   }
 
   function cloudDialogParts(manifest) {
@@ -3863,12 +3985,13 @@
       const detail = c && c.detail ? '：' + escapeHtml(c.detail) : '';
       return `<li class="${ok ? '' : 'is-info'}">${title}${detail}</li>`;
     }).join('');
+    // 清单里的统计值按数字强制转换后再拼入 HTML，避免远端清单注入标记
     const pills = [
-      ['严重', sum.critical || 0],
-      ['高危', sum.high || 0],
-      ['中危', sum.medium || 0],
-      ['低危', sum.low || 0],
-      ['提示', sum.info || 0],
+      ['严重', safeCount(sum.critical)],
+      ['高危', safeCount(sum.high)],
+      ['中危', safeCount(sum.medium)],
+      ['低危', safeCount(sum.low)],
+      ['提示', safeCount(sum.info)],
     ].map(([k, v]) => `<span class="wbm-sec-pill${v === 0 && k !== '提示' ? ' is-ok' : ''}">${k} ${v}</span>`).join('');
     const reportUrl = typeof sec.reportUrl === 'string' && /^https?:\/\//i.test(sec.reportUrl) ? sec.reportUrl : '';
     const repoUrl = typeof manifest.repo === 'string' && /^https?:\/\//i.test(manifest.repo) ? manifest.repo : (CLOUD.repoUrl || '');

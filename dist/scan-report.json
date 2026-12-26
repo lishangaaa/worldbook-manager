@@ -1,7 +1,7 @@
 {
   "scanner": "wbm-security-scan",
   "scannerVersion": "1.0.0",
-  "generatedAt": "2026-12-19T12:48:53.304Z",
+  "generatedAt": "2026-12-26T22:15:01.761Z",
   "overall": {
     "level": "pass",
     "summary": {
@@ -16,14 +16,14 @@
     {
       "scanner": "wbm-security-scan",
       "scannerVersion": "1.0.0",
-      "generatedAt": "2026-12-19T12:48:53.302Z",
+      "generatedAt": "2026-12-26T22:15:01.746Z",
       "target": {
         "file": "worldbook-manager.js",
         "kind": "main",
-        "version": "3.1.0",
-        "sha256": "c9c831b9b47c8a9f7b9c033a89913850e42aabc6ceb031f48df25e17707ee04e",
-        "bytes": 166971,
-        "lines": 4113,
+        "version": "3.1.1",
+        "sha256": "20d1a4b49c4fcb6e732f701852dea0f4a78b27c5806ba94f25b7483f421e9732",
+        "bytes": 171990,
+        "lines": 4236,
         "longestLine": 465
       },
       "level": "pass",
@@ -104,14 +104,14 @@
           "detail": "共 19 处；动态文本统一经 escapeHtml 转义，且构建测试包含 XSS 注入用例",
           "count": 19,
           "lines": [
-            871,
-            1806,
-            1991,
-            2083,
-            2087,
-            2091,
-            2099,
-            2103,
+            930,
+            1908,
+            2100,
+            2192,
+            2196,
+            2200,
+            2208,
+            2212,
             "…"
           ]
         },
@@ -122,7 +122,7 @@
           "detail": "仅用于按 SRI 完整性校验加载 JSZip（备份打包），不加载其它代码",
           "count": 1,
           "lines": [
-            1062
+            1132
           ]
         }
       ],
@@ -154,15 +154,15 @@
           },
           {
             "url": "https://cdn.staticfile.net/jszip/3.10.1/jszip.min.js",
-            "line": 1101
+            "line": 1171
           },
           {
             "url": "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
-            "line": 1102
+            "line": 1172
           },
           {
             "url": "https://unpkg.com/jszip@3.10.1/dist/jszip.min.js",
-            "line": 1103
+            "line": 1173
           }
         ],
         "fetchCalls": 1
@@ -193,14 +193,14 @@
     {
       "scanner": "wbm-security-scan",
       "scannerVersion": "1.0.0",
-      "generatedAt": "2026-12-19T12:48:53.304Z",
+      "generatedAt": "2026-12-26T22:15:01.760Z",
       "target": {
         "file": "loader.js",
         "kind": "loader",
-        "version": "3.1.0",
-        "sha256": "973b99bd357695f97f5c3cbbf8578f1d3482bcb490537919385dd2cdc8069793",
-        "bytes": 21329,
-        "lines": 432,
+        "version": "3.1.1",
+        "sha256": "7737abec82baefe36ce6e4b6748bb7b15e43ea6e0c80ed807067782048a5f655",
+        "bytes": 21750,
+        "lines": 443,
         "longestLine": 763
       },
       "level": "pass",

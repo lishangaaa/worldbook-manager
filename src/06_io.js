@@ -77,20 +77,31 @@
     const hw = getHostWindow();
     const mobile = isMobileDevice(hw);
     const ios = isIOSDevice(hw);
-    const fname = (filename || backup.filename || 'backup').trim();
+    const fname = (filename || backup.filename || 'backup').trim() || 'backup';
 
     if (backup.kind === 'multi') {
-      for (let i = 0; i < backup.files.length; i++) {
-        const f = backup.files[i];
+      let allOk = true;
+      const files = asArray(backup.files);
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        if (!f) continue;
+        let ok = false;
         try {
           downloadBlobInHost(makeBlob(f.text, 'application/json'), f.filename);
+          ok = true;
         } catch (e) {
           console.warn('[WBM] 多文件下载失败，尝试 iframe 下载', e);
-          triggerAnchorDownload(makeBlob(f.text, 'application/json'), f.filename, document, window);
+          try {
+            triggerAnchorDownload(makeBlob(f.text, 'application/json'), f.filename, document, window);
+            ok = true;
+          } catch (e2) {
+            console.warn('[WBM] iframe 内下载失败', e2);
+          }
         }
+        if (!ok) allOk = false;
         await sleep(350);
       }
-      return true;
+      return allOk;
     }
 
     const isZip = backup.kind === 'zip';
@@ -216,18 +227,33 @@
       'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
       'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js',
     ];
-    jsZipPromise = (async () => {
-      for (const src of cdns) {
-        try {
-          await loadSingleScript(doc, src, 5000, JSZIP_SRI);
-          if (hw.JSZip) return hw.JSZip;
-          if (window.JSZip) return window.JSZip;
-        } catch (e) {
-          console.warn('[WBM] JSZip 源加载失败:', src, e.message);
-        }
-      }
-      jsZipPromise = null;
-      throw new Error('JSZip 加载失败（网络不可用）');
-    })();
+    // 并行尝试所有 CDN：任一成功即用；全部失败/超时才降级（总耗时 ≤ 5s，而不是逐源累计 15s）
+    jsZipPromise = new Promise((resolve, reject) => {
+      let pending = cdns.length;
+      let settled = false;
+      const finish = (err) => {
+        if (settled) return;
+        pending--;
+        if (pending > 0) return;
+        settled = true;
+        jsZipPromise = null;
+        reject(err || new Error('JSZip 加载失败（网络不可用）'));
+      };
+      cdns.forEach((src) => {
+        loadSingleScript(doc, src, 5000, JSZIP_SRI).then(() => {
+          if (settled) return;
+          const lib = hw.JSZip || window.JSZip;
+          if (lib) {
+            settled = true;
+            resolve(lib);
+            return;
+          }
+          finish(new Error('JSZip 加载后未就绪'));
+        }).catch((e) => {
+          console.warn('[WBM] JSZip 源加载失败:', src, e && e.message ? e.message : e);
+          finish(e);
+        });
+      });
+    });
     return jsZipPromise;
   }

@@ -347,6 +347,44 @@ function findScript(trees, id) {
     assert(env.popups[0].options.okButton === '重试', 'retry button present');
   }
 
+  console.log('10) loader: malicious manifest summary escaped, strict version/file validation');
+  {
+    const mainCode = '// main\n';
+    const manifest = {
+      version: '9.9.9',
+      file: 'worldbook-manager.js',
+      sha256: sha256(mainCode),
+      changelog: '- <img src=x onerror=alert(1)> 说明',
+      repo: 'https://github.com/demo/repo"><img src=x onerror=alert(2)>',
+      security: {
+        level: 'pass',
+        summary: { critical: '<img src=x onerror=alert(3)>', high: '"><script>alert(4)</script>' },
+        checks: [{ id: 'x', title: '<img src=x onerror=alert(5)>', status: 'pass', detail: '<script>alert(6)</script>' }],
+        reportUrl: 'https://github.com/demo/repo/scan.json"><img src=x onerror=alert(7)>',
+      },
+    };
+    const env = makeEnv({ routes: { 'manifest.json': JSON.stringify(manifest), 'worldbook-manager.js': mainCode } });
+    env.run(loaderSrc);
+    await waitFor(() => env.popups.length > 0, 2000);
+    assert(env.popups.length === 1, 'loader dialog shown');
+    const html = env.popups[0].html;
+    assert(!/<img|<script/i.test(html), 'loader dialog contains no injected img/script');
+    assert(html.includes('严重 0') && html.includes('高危 0'), 'loader summary values coerced to numbers');
+    env.resolvePopup(0, null);
+
+    for (const [label, patch] of [
+      ['trailing-html version', { version: '9.9.9<img src=x>' }],
+      ['traversal file', { file: '../evil.js' }],
+    ]) {
+      const bad = Object.assign({}, manifest, patch);
+      const e2 = makeEnv({ routes: { 'manifest.json': JSON.stringify(bad) } });
+      e2.run(loaderSrc);
+      await waitFor(() => e2.popups.length > 0, 2000);
+      assert(e2.popups.length === 1 && e2.popups[0].html.includes('云端加载失败'), label + ' rejected by loader');
+      assert(!e2.popups.some((p) => p.html.includes('立即更新')), label + ' shows no install dialog');
+    }
+  }
+
   console.log('\n=== FAILURES:', failures, '===');
   process.exit(failures ? 1 : 0);
 })().catch((e) => {

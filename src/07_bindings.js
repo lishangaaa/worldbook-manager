@@ -75,6 +75,7 @@
   async function prepareBooksBackup(names) {
     const ts = timestamp();
     const files = [];
+    const usedNames = new Set();
     for (const name of names) {
       let entries;
       try {
@@ -82,8 +83,15 @@
       } catch (e) {
         throw new Error(`读取世界书「${name}」失败：${e && e.message ? e.message : e}`);
       }
+      const base = sanitizeFilename(name);
+      let fileName = base + '.json';
+      let seq = 2;
+      while (usedNames.has(fileName.toLowerCase())) {
+        fileName = base + '_' + (seq++) + '.json';
+      }
+      usedNames.add(fileName.toLowerCase());
       files.push({
-        name: sanitizeFilename(name) + '.json',
+        name: fileName,
         text: JSON.stringify(exportWorldbookFile(entries), null, 2),
       });
     }
@@ -110,7 +118,7 @@
     }
   }
 
-  // 解除全局启用 + 当前角色卡的绑定（其他角色卡酒馆助手暂不支持修改）
+  // 解除全局启用 + 当前角色卡 + 当前聊天的绑定（其他角色卡酒馆助手暂不支持修改）
   async function cleanupBindings(deletedNames) {
     const set = new Set(deletedNames);
     let cleaned = 0;
@@ -139,6 +147,15 @@
       }
     } catch (e) {
       console.warn('[WBM] 解除当前角色卡绑定失败', e);
+    }
+
+    try {
+      const chatBook = WB.chatName();
+      if (chatBook && set.has(chatBook) && WB.canUnbindChat()) {
+        if (await WB.unbindChat()) cleaned++;
+      }
+    } catch (e) {
+      console.warn('[WBM] 解除当前聊天绑定失败', e);
     }
     return cleaned;
   }
@@ -193,7 +210,7 @@
     }
     const notes = [];
     if (hasOtherChars) notes.push('其他角色卡的绑定暂不支持自动解除，删除后请到对应角色卡中手动移除。');
-    if (chatDangling.length) notes.push('当前聊天绑定无法自动解除，删除后请在聊天设置中切换世界书。');
+    if (chatDangling.length) notes.push('当前版本酒馆助手不支持自动解除当前聊天绑定，删除后请在聊天设置中切换世界书。');
     return `<div class="wbm-info-box">
       <div class="wbm-info-title">${ICONS.alert}<span>这些世界书仍被引用</span></div>
       <ul class="wbm-info-list">${rows.join('')}</ul>

@@ -86,6 +86,7 @@
 
   let magicReadyNotified = false;
   let magicTimer = null;
+  let magicBtnEl = null;
 
   function initMagicMenu() {
     try {
@@ -96,24 +97,36 @@
         const legacy = doc.getElementById(LEGACY_BTN_ID);
         if (legacy) legacy.remove();
       } catch (e) {}
-      if (doc.getElementById(BTN_ID)) return true;
+      const existing = doc.getElementById(BTN_ID);
+      if (existing) {
+        // 本实例创建的按钮仍然有效；否则是旧脚本实例残留（其事件回调可能已失效），替换掉
+        if (magicBtnEl === existing) return true;
+        try { existing.remove(); } catch (e) {}
+      }
       const btn = doc.createElement('div');
       btn.id = BTN_ID;
       btn.className = 'list-group-item flex-container flexGap5 interactable';
       btn.title = '打开世界书批量管理';
       btn.tabIndex = 0;
       btn.innerHTML = '<i class="fa-solid fa-book-open"></i><span>世界书管理</span>';
-      btn.addEventListener('click', async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
+      const onActivate = async (e) => {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
         try {
           await openManager();
         } catch (err) {
           console.error('[WBM] 打开管理器失败', err);
           notify('error', '打开失败：' + (err && err.message ? err.message : err));
         }
+      };
+      btn.addEventListener('click', onActivate);
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') onActivate(e);
       });
       menu.appendChild(btn);
+      magicBtnEl = btn;
       if (!magicReadyNotified) {
         magicReadyNotified = true;
         notify('success', '世界书管理 v' + VERSION + ' 已就绪');
@@ -144,9 +157,8 @@
       const cleanup = () => {
         try {
           if (magicTimer) { clearInterval(magicTimer); magicTimer = null; }
-          const doc = getHostDocument();
-          const el = doc.getElementById(BTN_ID);
-          if (el) el.remove();
+          if (magicBtnEl && magicBtnEl.parentNode) magicBtnEl.remove();
+          magicBtnEl = null;
         } catch (e) {}
       };
       window.addEventListener('pagehide', cleanup);
